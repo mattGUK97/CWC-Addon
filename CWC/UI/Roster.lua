@@ -906,7 +906,7 @@ function CWC.BuildRosterPage(parent)
 end
 
 function CWC.RefreshRoster()
-  if not page then return end
+  if not page or not child then return end -- the Roster page hasn't finished building
   local list = visibleList()
   local selected = selectedRecord(list)
 

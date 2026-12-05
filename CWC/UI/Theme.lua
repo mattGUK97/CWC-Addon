@@ -277,7 +277,7 @@ end
 function T.Input(parent, width, maxLetters)
   local eb = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
   eb:SetSize(width or 200, 26)
-  eT.SetBackdrop(b)
+  T.SetBackdrop(eb)
   eb:SetBackdropColor(T.c.input[1], T.c.input[2], T.c.input[3], 1)
   eb:SetBackdropBorderColor(T.c.line[1], T.c.line[2], T.c.line[3], 1)
   T.Font(eb, "body", 13)

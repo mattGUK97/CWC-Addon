@@ -1028,7 +1028,16 @@ function CWC.OpenWindow(key)
     CWC.ShowNotInGuild()
     return
   end
-  if not window then build() end
+  if not window then
+    local ok, err = pcall(build)
+    if not ok then
+      -- Never show a half-built window: report the problem so it can be fixed, and try again next time.
+      if window then window:Hide() end
+      window = nil
+      CWC.Print("|cffff5050CWC couldn't open its window. Please send this to the Guild Master:|r " .. tostring(err))
+      return
+    end
+  end
   window:Show()
   safe("update", CWC.RefreshUpdateBanner)
   selectTab(key or CWC_Account.settings.defaultTab or "roster")

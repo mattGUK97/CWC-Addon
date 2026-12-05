@@ -5,6 +5,19 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.9.10",
+    intro = "Fixes the CWC window, which opened empty in 0.9.9. Everything from 0.9.9 is below.",
+    sections = {
+      {
+        title = "Fixes",
+        items = {
+          "The CWC window opens properly again, with the roster, lists and settings.",
+          "No more stray bar across the top of the screen.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.9",
     intro = "See what your guild mates can craft, clearer text throughout, and a few important fixes.",
     sections = {
