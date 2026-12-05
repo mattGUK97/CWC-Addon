@@ -49,7 +49,7 @@ local function buildNotes(child, width)
       y = y + 14
       local rule = child:CreateTexture(nil, "ARTWORK")
       rule:SetColorTexture(1, 0.82, 0, 0.25)
-      rule:SetHeight(T.PixelSize(1))
+      rule:SetHeight(T.PixelSize(1)); T.NoSnap(rule)
       rule:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
       rule:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, -y)
       y = y + 18

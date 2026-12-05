@@ -920,7 +920,7 @@ local function build()
 
   local sideRule = side:CreateTexture(nil, "ARTWORK")
   sideRule:SetColorTexture(T.c.line[1], T.c.line[2], T.c.line[3], 1)
-  sideRule:SetWidth(T.PixelSize(1))
+  sideRule:SetWidth(T.PixelSize(1)); T.NoSnap(sideRule)
   sideRule:SetPoint("TOPRIGHT")
   sideRule:SetPoint("BOTTOMRIGHT")
 

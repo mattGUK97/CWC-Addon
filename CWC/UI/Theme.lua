@@ -214,6 +214,19 @@ function T.PixelSize(units)
   return n * px
 end
 
+-- The game snaps textures to the screen's pixel grid, and at some positions it rounds a one-pixel
+-- line away entirely. Lines drawn without snapping are always drawn.
+function T.NoSnap(tex)
+  if type(tex) == "table" and type(tex.SetSnapToPixelGrid) == "function" then
+    pcall(tex.SetSnapToPixelGrid, tex, false)
+    if tex.SetTexelSnappingBias then pcall(tex.SetTexelSnappingBias, tex, 0) end
+  end
+  return tex
+end
+
+local BACKDROP_PIECES = { "TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "TopLeftCorner", "TopRightCorner",
+  "BottomLeftCorner", "BottomRightCorner" }
+
 local bordered = setmetatable({}, { __mode = "k" })
 
 -- SetBackdrop with borders of at least one screen pixel. Remembered, so the borders can be worked out
@@ -227,6 +240,7 @@ function T.SetBackdrop(f, def)
     copy.edgeSize = T.PixelSize(def.edgeSize or 1)
   end
   f:SetBackdrop(copy)
+  for _, key in ipairs(BACKDROP_PIECES) do T.NoSnap(f[key]) end
 end
 
 local function reapplyBorders()
@@ -340,6 +354,7 @@ function T.Rule(parent, alpha)
   local t = parent:CreateTexture(nil, "ARTWORK")
   t:SetColorTexture(T.c.gold[1], T.c.gold[2], T.c.gold[3], alpha or 0.45)
   t:SetHeight(T.PixelSize(1))
+  T.NoSnap(t)
   return t
 end
 
@@ -439,8 +454,10 @@ function T.ScrollBar(parent, sf, child, step)
   edge:SetPoint("TOPLEFT", -1, 1)
   edge:SetPoint("BOTTOMRIGHT", 1, -1)
   edge:SetColorTexture(T.c.line[1], T.c.line[2], T.c.line[3], 0.6)
+  T.NoSnap(edge)
   local inner = track:CreateTexture(nil, "BORDER", nil, 1)
   inner:SetAllPoints()
+  T.NoSnap(inner)
   inner:SetColorTexture(0.03, 0.025, 0.02, 1)
 
   local thumb = CreateFrame("Frame", nil, track)
@@ -474,6 +491,9 @@ function T.ScrollBar(parent, sf, child, step)
     updating = false
   end
   function bar.ScrollTo(v)
+    -- Whole screen pixels only, so the content never sits between two pixels.
+    local px = T.Pixel()
+    v = math.floor(math.max(0, math.min(range(), v)) / px + 0.5) * px
     sf:SetVerticalScroll(math.max(0, math.min(range(), v)))
     bar.Update()
   end

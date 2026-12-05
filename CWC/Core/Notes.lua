@@ -5,6 +5,19 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.9.11",
+    intro = "Sharper edges: buttons, boxes and cards no longer lose parts of their borders.",
+    sections = {
+      {
+        title = "Fixes",
+        items = {
+          "Borders on buttons, boxes and cards always draw in full, at any window size, UI scale or scroll position.",
+          "Scrolling moves in whole screen pixels, so lists stay crisp while you scroll.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.10",
     intro = "Fixes the CWC window, which opened empty in 0.9.9. Everything from 0.9.9 is below.",
     sections = {
