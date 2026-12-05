@@ -5,6 +5,43 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.9.9",
+    intro = "See what your guild mates can craft, clearer text throughout, and a few important fixes.",
+    sections = {
+      {
+        title = "Highlights",
+        items = {
+          { text = "Recipes: see exactly what a guild mate can craft.", sub = {
+            "Pick a character on the Roster and click View recipes under any of their professions on the right.",
+            "Search the list, hover a recipe to see the item, and shift-click to link it in chat.",
+            "Open each of your own profession windows once after updating, so CWC can share your recipes with the guild.",
+          } },
+          "Easier to read: clearer, slightly larger text across the roster, the character card and the sidebar.",
+          { text = "Every character now needs a status.", sub = {
+            "If a character isn't tagged as a main or an alt, CWC asks at login until it is.",
+            "Alts are linked to the main on the same account automatically.",
+          } },
+        },
+      },
+      {
+        title = "Fixes",
+        items = {
+          "Alts no longer show as an alt of themselves. Existing ones are corrected when you log in.",
+          "Spec now shows on the character card, worked out from your talent points.",
+          "Buttons and borders no longer lose their edges at some window sizes and UI scales.",
+          "CWC no longer posts a message in chat when it saves your professions.",
+        },
+      },
+      {
+        title = "Heads up",
+        items = {
+          "While you're on an old version, CWC now reminds you in red in chat every 15 minutes until you update.",
+          "This update adds new files, so restart the game fully rather than using /reload.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.8",
     intro = "Scroll bars throughout CWC, a window that copes with any size, and editable Kill on Sight and Blacklist entries.",
     sections = {

@@ -49,7 +49,7 @@ local function buildNotes(child, width)
       y = y + 14
       local rule = child:CreateTexture(nil, "ARTWORK")
       rule:SetColorTexture(1, 0.82, 0, 0.25)
-      rule:SetHeight(1)
+      rule:SetHeight(T.PixelSize(1))
       rule:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
       rule:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, -y)
       y = y + 18
@@ -105,7 +105,7 @@ local function build()
   frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", frame.StartMoving)
   frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-  frame:SetBackdrop({
+  T.SetBackdrop(frame, {
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
     edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
     tile = true, tileSize = 32, edgeSize = 32,
@@ -161,7 +161,7 @@ local function build()
   local panel = CreateFrame("Frame", nil, frame, "BackdropTemplate")
   panel:SetPoint("TOPLEFT", 22, -88)
   panel:SetPoint("BOTTOMRIGHT", -22, 54)
-  panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+  T.SetBackdrop(panel, { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
   panel:SetBackdropColor(0.05, 0.04, 0.035, 0.75)
   panel:SetBackdropBorderColor(0.45, 0.36, 0.22, 1)
 

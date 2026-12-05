@@ -68,6 +68,8 @@ refreshTag = function()
   c.altLast:SetShown(alt)
   c.altFirstLabel:SetShown(alt)
   c.altLastLabel:SetShown(alt)
+  c.altHint:SetShown(alt)
+  c.altHint:SetText(c.accountMain and ("Filled in with " .. c.accountMain .. ", the main on this computer. Change it if your main is on another account.") or "")
 end
 
 local function prepareSummary()
@@ -108,6 +110,9 @@ local function showPage()
   frame.title:SetText(TITLES[key])
   frame.step:SetText(pageIndex .. " of " .. #keys)
   frame.back:SetEnabled(pageIndex > 1)
+  -- A character can't skip telling CWC whether it's a main or an alt.
+  frame.skip:SetShown(mode ~= "tag" and key ~= "tag")
+  if c.tagErr then c.tagErr:SetText("") end
   frame.next.text:SetText(pageIndex == #keys and "Finish" or "Next")
   if key == "tag" then refreshTag() end
   if key == "finish" then prepareSummary() end
@@ -118,8 +123,14 @@ local function prefill()
   local rec = CWC_Characters[CWC.PlayerName() or ""] or {}
   c.isMain:SetChecked(rec.isMain == true)
   c.isAlt:SetChecked(rec.isMain == false)
-  local mf, ml = string.match(rec.mainOf or "", "^(%S+)%s+(.+)$")
-  c.altFirst:SetText(mf or rec.mainOf or "")
+  local mainOf = rec.mainOf
+  if mainOf and CWC.SameName(mainOf, rec.name) then mainOf = nil end
+  -- An alt's main is usually the main on this computer, so it's filled in for them.
+  local accountMain = CWC.AccountMain and CWC.AccountMain(rec.name)
+  mainOf = mainOf or accountMain
+  c.accountMain = accountMain
+  local mf, ml = string.match(mainOf or "", "^(%S+)%s+(.+)$")
+  c.altFirst:SetText(mf or mainOf or "")
   c.altLast:SetText(ml or "")
   c.shareProfessions:SetChecked(s.shareProfessions)
   c.shareOnline:SetChecked(s.shareOnline)
@@ -139,12 +150,35 @@ local function mainNameFromBoxes()
   return first .. " " .. last
 end
 
+-- Why the status step can't be saved yet, or nil when it's complete.
+local function tagError()
+  if not c.isMain:GetChecked() and not c.isAlt:GetChecked() then
+    return "Choose Main character or Alt character to continue."
+  end
+  if c.isAlt:GetChecked() then
+    local main = mainNameFromBoxes()
+    if not main or main == "" then return "Enter your main's first and last name." end
+    if CWC.SameName(main, CWC.PlayerName()) then
+      return "That's this character. Enter your main's name, or tick Main character."
+    end
+  end
+  return nil
+end
+
+local function showTagError(msg)
+  if c.tagErr then c.tagErr:SetText(msg) end
+  CWC.Print("|cffff5050" .. msg .. "|r")
+end
+
 local function save(skipped)
   local a = CWC_Account
   local s = a.settings
-  if not skipped and mode ~= "experience" and c.isAlt:GetChecked() and mainNameFromBoxes() == nil then
-    CWC.Print("Enter both your main's first and last name, or leave both empty to add them later.")
-    return
+  if not skipped and mode ~= "experience" then
+    local err = tagError()
+    if err then
+      showTagError(err)
+      return
+    end
   end
   if mode == "full" then
     s.shareProfessions = c.shareProfessions:GetChecked() and true or false
@@ -165,9 +199,7 @@ local function save(skipped)
 
   local rec = mode ~= "experience" and CWC_Characters[CWC.PlayerName() or ""] or nil
   if rec then
-    if skipped then
-      rec.tagSkipped = true
-    else
+    if not skipped then
       if c.isMain:GetChecked() then
         rec.isMain = true
         rec.mainOf = nil
@@ -182,6 +214,7 @@ local function save(skipped)
       rec.tagged = true
     end
   end
+  if CWC.RepairAltLinks then pcall(CWC.RepairAltLinks) end
 
   CWC.SetMinimapShown(s.minimapShown)
   CWC.RefreshRoster()
@@ -189,6 +222,10 @@ local function save(skipped)
   if CWC.RefreshSettings then CWC.RefreshSettings() end
   frame:Hide()
   if not skipped then CWC.Print("Setup saved.") end
+  -- Skipping the full setup still leaves the status step to do.
+  if skipped and CWC.NeedsTag and CWC.NeedsTag() then
+    C_Timer.After(0.3, function() CWC.ShowSetup("tag") end)
+  end
 end
 
 local function build()
@@ -216,7 +253,7 @@ local function build()
   frame.title:SetWidth(W)
   frame.title:SetJustifyH("CENTER")
 
-  frame.step = T.Text(frame, "body", 11, T.c.muted)
+  frame.step = T.Text(frame, "body", 12, T.c.muted)
   frame.step:SetPoint("TOPRIGHT", -16, -12)
 
   local p = newPage("welcome")
@@ -236,7 +273,7 @@ local function build()
     refreshTag()
   end)
   c.isAlt:SetPoint("TOPLEFT", 0, -76)
-  c.altLabel = para(p, -112, "Your main's first and last name (you can add them later):", "body", 13)
+  c.altLabel = para(p, -112, "Your main's first and last name:", "body", 13)
   c.altFirstLabel = T.Text(p, "bold", 11, T.c.muted)
   c.altFirstLabel:SetPoint("TOPLEFT", 0, -136)
   c.altFirstLabel:SetText("FIRST NAME")
@@ -249,6 +286,8 @@ local function build()
   c.altLast:SetPoint("TOPLEFT", 182, -152)
   c.altFirst:SetScript("OnTabPressed", function() c.altLast:SetFocus() end)
   c.altLast:SetScript("OnTabPressed", function() c.altFirst:SetFocus() end)
+  c.altHint = para(p, -186, "", "body", 12, T.c.muted)
+  c.tagErr = para(p, -226, "", "bold", 13, { 1, 0.45, 0.4, 1 })
 
   p = newPage("experience")
   para(p, 0, "How much World of Warcraft have you played?", "bold", 16)
@@ -301,6 +340,8 @@ local function build()
   frame.next = T.Button(frame, "Next", 110, function()
     if pageIndex >= #currentKeys() then
       save(false)
+    elseif currentKeys()[pageIndex] == "tag" and tagError() then
+      showTagError(tagError())
     else
       pageIndex = pageIndex + 1
       showPage()

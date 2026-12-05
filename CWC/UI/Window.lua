@@ -71,7 +71,7 @@ local function makeListRow(parent)
   r.reason:SetWordWrap(true)
   r.reason:SetJustifyV("TOP")
   if r.reason.SetMaxLines then r.reason:SetMaxLines(2) end
-  r.meta = T.Text(r, "body", 11, T.c.muted)
+  r.meta = T.Text(r, "body", 12, T.c.muted)
   r.meta:SetPoint("BOTTOMLEFT", 42, 8)
 
   -- Hover shows the whole reason, however long it is.
@@ -344,7 +344,7 @@ local function buildListPage(key, page, heading, desc)
   eh:SetJustifyH("CENTER")
   eh:SetText("Requests appear here for everyone in the guild. Approved entries show once an officer approves them.")
 
-  local more = T.Text(list, "body", 11, T.c.muted)
+  local more = T.Text(list, "body", 12, T.c.muted)
   more:SetPoint("BOTTOMLEFT", 16, 10)
 
   -- Every entry, in a scrolling list.
@@ -804,17 +804,17 @@ local function buildSidebarFooter()
   stats:SetPoint("BOTTOMLEFT", 12, 78)
   stats:SetPoint("BOTTOMRIGHT", -12, 78)
   stats:SetHeight(122)
-  local st = T.Text(stats, "bold", 10, T.c.gold)
+  local st = T.Text(stats, "bold", 11, T.c.gold)
   st:SetPoint("TOPLEFT", 14, -12)
   st:SetText("THIS COMPUTER")
   side.statRows = {}
   local labels = { "Characters", "Mains", "Alts", "Pending requests", "Guild sync" }
   for i, lbl in ipairs(labels) do
     local y = -34 - (i - 1) * 18
-    local l = T.Text(stats, "body", 12, T.c.muted)
+    local l = T.Text(stats, "semibold", 13, T.c.muted)
     l:SetPoint("TOPLEFT", 14, y)
     l:SetText(lbl)
-    local v = T.Text(stats, "bold", 12, T.c.cream)
+    local v = T.Text(stats, "bold", 13, T.c.cream)
     v:SetPoint("TOPRIGHT", -14, y)
     v:SetJustifyH("RIGHT")
     side.statRows[i] = { value = v }
@@ -827,9 +827,9 @@ local function buildSidebarFooter()
   side.icon = me:CreateTexture(nil, "ARTWORK")
   side.icon:SetSize(36, 36)
   side.icon:SetPoint("LEFT", 10, 0)
-  side.name = T.Text(me, "bold", 12, T.c.cream)
+  side.name = T.Text(me, "bold", 13, T.c.cream)
   side.name:SetPoint("TOPLEFT", 56, -13)
-  side.role = T.Text(me, "body", 11, T.c.muted)
+  side.role = T.Text(me, "semibold", 12, T.c.muted)
   side.role:SetPoint("BOTTOMLEFT", 56, 12)
 end
 
@@ -867,7 +867,7 @@ local function build()
   local inner = CreateFrame("Frame", nil, window, "BackdropTemplate")
   inner:SetPoint("TOPLEFT", 3, -3)
   inner:SetPoint("BOTTOMRIGHT", -3, 3)
-  inner:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+  T.SetBackdrop(inner, { edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
   inner:SetBackdropBorderColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 0.16)
   inner:EnableMouse(false)
 
@@ -895,7 +895,7 @@ local function build()
   local title = T.Text(header, "heading", 24, T.c.gold)
   title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 14, -4)
   title:SetText("Coping with Caffeine")
-  local ver = T.Text(header, "body", 11, T.c.muted)
+  local ver = T.Text(header, "body", 12, T.c.muted)
   ver:SetPoint("LEFT", title, "RIGHT", 10, 2)
   ver:SetText("v" .. CWC.version)
   local whatsNew = T.Button(header, "What's new", 96, function() CWC.ShowWhatsNew() end)
@@ -920,7 +920,7 @@ local function build()
 
   local sideRule = side:CreateTexture(nil, "ARTWORK")
   sideRule:SetColorTexture(T.c.line[1], T.c.line[2], T.c.line[3], 1)
-  sideRule:SetWidth(1)
+  sideRule:SetWidth(T.PixelSize(1))
   sideRule:SetPoint("TOPRIGHT")
   sideRule:SetPoint("BOTTOMRIGHT")
 
@@ -967,7 +967,7 @@ local function build()
   banner:SetPoint("TOPLEFT", CONTENT_X, -(HEADER_H + PAD))
   banner:SetPoint("TOPRIGHT", -PAD, -(HEADER_H + PAD))
   banner:SetHeight(BANNER_H)
-  banner:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+  T.SetBackdrop(banner, { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
   banner:SetBackdropColor(0.32, 0.06, 0.05, 0.95)
   banner:SetBackdropBorderColor(1, 0.35, 0.3, 1)
   local warnIcon = banner:CreateTexture(nil, "ARTWORK")
@@ -990,7 +990,7 @@ local function build()
   local footRule = T.Rule(window, 0.25)
   footRule:SetPoint("BOTTOMLEFT", 0, FOOTER_H)
   footRule:SetPoint("BOTTOMRIGHT", 0, FOOTER_H)
-  local footer = T.Text(window, "body", 11, T.c.muted)
+  local footer = T.Text(window, "body", 12, T.c.muted)
   footer:SetPoint("BOTTOMLEFT", 22, 9)
   footer:SetText("Version " .. CWC.version .. " · Shares data with online guild mates who have CWC.")
 
@@ -1034,6 +1034,7 @@ function CWC.OpenWindow(key)
   selectTab(key or CWC_Account.settings.defaultTab or "roster")
   safe("sidebar", CWC.RefreshSidebar)
   safe("layout", relayout)
+  if CWC.RequireTag then safe("tag", CWC.RequireTag) end
 end
 
 function CWC.ToggleRoster()

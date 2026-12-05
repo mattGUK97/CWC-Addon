@@ -4,9 +4,11 @@ CWC.Theme = T
 
 local MEDIA = "Interface\\AddOns\\CWC\\media\\"
 
--- Fonts match the Coping with Caffeine site: Barlow for text, Cinzel for headings.
+-- Fonts match the Coping with Caffeine site: Barlow for text, Cinzel for headings. Text uses Barlow
+-- Medium (Regular is too thin to read comfortably in game), SemiBold for values and Bold for names.
 T.fonts = {
-  body = MEDIA .. "fonts\\Barlow-Regular.ttf",
+  body = MEDIA .. "fonts\\Barlow-Medium.ttf",
+  semibold = MEDIA .. "fonts\\Barlow-SemiBold.ttf",
   bold = MEDIA .. "fonts\\Barlow-Bold.ttf",
   heading = MEDIA .. "fonts\\Cinzel-Bold.ttf",
 }
@@ -19,7 +21,7 @@ T.c = {
   line = { 0.34, 0.26, 0.14, 1 },
   gold = { 0.847, 0.651, 0.42, 1 },
   cream = { 0.902, 0.902, 0.918, 1 },
-  muted = { 0.66, 0.66, 0.66, 1 },
+  muted = { 0.75, 0.74, 0.72, 1 },
   input = { 0.04, 0.04, 0.04, 1 },
 }
 
@@ -194,9 +196,56 @@ local EDGE = {
   edgeSize = 1,
 }
 
+-- Borders are 1 unit wide, but at some UI scales one unit is less than one screen pixel, and the game
+-- then drops the edge on some buttons depending on exactly where they land. T.Pixel() is one real
+-- screen pixel in UI units, and borders are never thinner than that.
+function T.Pixel()
+  local ok, _, h = pcall(GetPhysicalScreenSize)
+  local scale = UIParent and UIParent:GetEffectiveScale() or 1
+  if not ok or not h or h <= 0 or not scale or scale <= 0 then return 1 end
+  return 768 / h / scale
+end
+
+-- A width of `units` rounded to a whole number of screen pixels (at least one). Lines that are exactly
+-- whole pixels can't be lost when the game snaps them to the screen.
+function T.PixelSize(units)
+  local px = T.Pixel()
+  local n = math.max(1, math.floor((units or 1) / px + 0.5))
+  return n * px
+end
+
+local bordered = setmetatable({}, { __mode = "k" })
+
+-- SetBackdrop with borders of at least one screen pixel. Remembered, so the borders can be worked out
+-- again if the UI scale changes.
+function T.SetBackdrop(f, def)
+  def = def or EDGE
+  bordered[f] = def
+  local copy = {}
+  for k, v in pairs(def) do copy[k] = v end
+  if copy.edgeFile then
+    copy.edgeSize = T.PixelSize(def.edgeSize or 1)
+  end
+  f:SetBackdrop(copy)
+end
+
+local function reapplyBorders()
+  for f, def in pairs(bordered) do
+    local r, g, b, a = f:GetBackdropColor()
+    local br, bg, bb, ba = f:GetBackdropBorderColor()
+    T.SetBackdrop(f, def)
+    if r then f:SetBackdropColor(r, g, b, a) end
+    if br then f:SetBackdropBorderColor(br, bg, bb, ba) end
+  end
+end
+local scaleWatch = CreateFrame("Frame")
+scaleWatch:RegisterEvent("UI_SCALE_CHANGED")
+scaleWatch:RegisterEvent("DISPLAY_SIZE_CHANGED")
+scaleWatch:SetScript("OnEvent", function() C_Timer.After(0.2, reapplyBorders) end)
+
 function T.Panel(parent, bg, border)
   local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-  f:SetBackdrop(EDGE)
+  T.SetBackdrop(f)
   local b = bg or T.c.panel
   local d = border or T.c.line
   f:SetBackdropColor(b[1], b[2], b[3], b[4] or 1)
@@ -207,7 +256,7 @@ end
 function T.Button(parent, label, width, onClick, primary)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
   b:SetSize(width or 110, 28)
-  b:SetBackdrop(EDGE)
+  T.SetBackdrop(b)
   local bg = primary and T.c.gold or T.c.panelHi
   local line = primary and T.c.gold or T.c.line
   b:SetBackdropColor(bg[1], bg[2], bg[3], 1)
@@ -228,7 +277,7 @@ end
 function T.Input(parent, width, maxLetters)
   local eb = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
   eb:SetSize(width or 200, 26)
-  eb:SetBackdrop(EDGE)
+  eT.SetBackdrop(b)
   eb:SetBackdropColor(T.c.input[1], T.c.input[2], T.c.input[3], 1)
   eb:SetBackdropBorderColor(T.c.line[1], T.c.line[2], T.c.line[3], 1)
   T.Font(eb, "body", 13)
@@ -280,7 +329,7 @@ end
 
 function T.Card(parent)
   local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-  f:SetBackdrop(EDGE)
+  T.SetBackdrop(f)
   f:SetBackdropColor(0, 0, 0, 0)
   f:SetBackdropBorderColor(T.c.line[1], T.c.line[2], T.c.line[3], 1)
   T.Gradient(f, T.g.panelTop, T.g.panelBottom, "BACKGROUND")
@@ -290,14 +339,14 @@ end
 function T.Rule(parent, alpha)
   local t = parent:CreateTexture(nil, "ARTWORK")
   t:SetColorTexture(T.c.gold[1], T.c.gold[2], T.c.gold[3], alpha or 0.45)
-  t:SetHeight(1)
+  t:SetHeight(T.PixelSize(1))
   return t
 end
 
 function T.Badge(parent, colour)
   local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
   f:SetSize(78, 20)
-  f:SetBackdrop(EDGE)
+  T.SetBackdrop(f)
   f.text = T.Text(f, "bold", 11, colour)
   f.text:SetPoint("CENTER")
   f.text:SetJustifyH("CENTER")

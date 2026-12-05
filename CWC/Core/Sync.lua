@@ -237,6 +237,7 @@ end
 -- Clears the guild records this computer has received, so they can be rebuilt from scratch.
 function CWC.ClearRemote()
   CWC_Account.remote = {}
+  if CWC.ClearRemoteRecipes then pcall(CWC.ClearRemoteRecipes) end
   refreshUI("roster")
   CWC.Print("Received guild records cleared. Log in alongside your guild mates to receive them again.")
 end
@@ -364,6 +365,7 @@ local function applyRemoval(name, by, at)
   if existing and (existing.at or 0) >= at then return end
   CWC_Account.removed[name] = { by = by, at = at }
   if CWC_Account.remote then CWC_Account.remote[name] = nil end
+  if CWC_Account.recipes and not (CWC_Characters and CWC_Characters[name]) then CWC_Account.recipes[name] = nil end
   refreshUI("roster")
 end
 
@@ -532,6 +534,8 @@ local function relayRecordsTo(target, since)
       count = count + 1
     end
   end
+  -- Recipe lists that changed since the newcomer last caught up (Core\Recipes.lua).
+  if CWC.RelayRecipesTo then pcall(CWC.RelayRecipesTo, target, since - RELAY_MARGIN) end
   return count
 end
 
@@ -574,6 +578,8 @@ local function onAddonMessage(prefix, msg, channel, sender)
     storeProfs(msg, from)
   elseif string.sub(msg, 1, 4) == "ATN|" then
     storeAttune(msg, from)
+  elseif string.sub(msg, 1, 4) == "RCP|" or string.sub(msg, 1, 4) == "RQR|" then
+    if CWC.OnRecipeMessage then CWC.OnRecipeMessage(msg, from, channel) end
   elseif string.sub(msg, 1, 4) == "DEL|" then
     local p = split(msg, 3) -- DEL, name, by, at
     local name, by, at = p[2], p[3], tonumber(p[4])
@@ -732,6 +738,12 @@ function CWC.RefreshGuildData()
   sendHello(true)
   CWC.Print("Asked online guild members for a full catch-up.")
 end
+
+-- Lets other files send their own messages through the same paced queue (to the guild, or whispered to
+-- one player when target is given). Used by Core\Recipes.lua.
+CWC.SyncSend = send
+CWC.SyncClean = clean
+CWC.SYNC_MAX_LEN = MAX_LEN
 
 -- Lets other files send this computer's characters to the guild (for example after a profession update).
 CWC.SendRecords = sendRecords

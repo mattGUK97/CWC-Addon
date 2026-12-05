@@ -75,7 +75,7 @@ local function buildPopup()
   popup:SetSize(420, 104)
   popup:SetPoint("TOP", UIParent, "TOP", 0, -150)
   popup:SetFrameStrata("DIALOG")
-  popup:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
+  T.SetBackdrop(popup, { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
   popup:Hide()
 
   popup.icon = popup:CreateTexture(nil, "ARTWORK")

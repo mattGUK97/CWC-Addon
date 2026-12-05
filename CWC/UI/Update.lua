@@ -29,7 +29,7 @@ function CWC.ShowUpdatePopup()
       title = "CWC update required",
       text = "Version " .. v .. " is available. You have " .. CWC.version .. ".\n\n"
         .. "Without it, guild sync can stop working, and the roster may show missing, mismatched or unreliable data.\n\n"
-        .. "Copy the link below (Ctrl+C), download the update, replace your Interface\\AddOns\\CWC folder, then /reload.",
+        .. "Copy the link below (Ctrl+C), download the update, replace your Interface\\AddOns\\CWC folder, then restart the game.",
       editText = URL,
     })
   else
@@ -43,9 +43,18 @@ function CWC.ShowUpdatePopup()
 end
 
 local function chatWarning(v)
-  CWC.Print(RED .. "UPDATE REQUIRED|r: CWC " .. v .. " is available. You have " .. CWC.version .. ".")
-  CWC.Print(RED .. "Without the update, guild sync can stop working and the roster may show missing, mismatched or unreliable data.|r")
-  CWC.Print("Download it from " .. URL .. ", replace your Interface\\AddOns\\CWC folder, then /reload.")
+  CWC.Print(RED .. "UPDATE REQUIRED: CWC " .. v .. " is available. You have " .. CWC.version .. ".|r")
+  CWC.Print(RED .. "Please update now. Until you do, parts of CWC will stop working and your guild data may be out of date or wrong.|r")
+  CWC.Print(RED .. "Download it from " .. URL .. ", replace your Interface\\AddOns\\CWC folder, then restart the game.|r")
+end
+
+-- While this copy is out of date, the red warning comes back in chat every so often (never in combat).
+local REMIND_EVERY = 15 * 60
+local function remind()
+  if CWC.GuildState and CWC.GuildState() ~= "member" then return end
+  if InCombatLockdown and InCombatLockdown() then return end
+  local v = CWC.UpdateAvailable()
+  if v then chatWarning(v) end
 end
 
 -- Shows every warning for a newer version once per session, and keeps the window and sidebar current.
@@ -63,4 +72,5 @@ end
 -- At login, warn about any newer version seen in an earlier session, even if nobody else is online.
 CWC.On("PLAYER_LOGIN", function()
   C_Timer.After(12, function() CWC.CheckForUpdate() end)
+  C_Timer.NewTicker(REMIND_EVERY, remind)
 end)

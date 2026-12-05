@@ -86,7 +86,9 @@ end
 local function statusText(rec)
   if rec.isMain == true then return "Main" end
   if rec.isMain == false then
-    if rec.mainOf then return "Alt of " .. rec.mainOf end
+    if rec.mainOf and not (CWC.SameName and CWC.SameName(rec.mainOf, rec.name)) then
+      return "Alt of " .. rec.mainOf
+    end
     return "Alt"
   end
   return "Untagged"
@@ -261,26 +263,26 @@ local function makeRow()
 
   r.raceIcon = r:CreateTexture(nil, "ARTWORK")
   r.raceIcon:SetSize(18, 18)
-  r.race = T.Text(r, "body", 13)
+  r.race = T.Text(r, "semibold", 13)
   r.race:SetWordWrap(true) -- long races such as High Order Skyborne go onto two lines
   if r.race.SetMaxLines then r.race:SetMaxLines(2) end
 
-  r.level = T.Text(r, "body", 13)
+  r.level = T.Text(r, "semibold", 13)
 
-  r.role = T.Text(r, "body", 12)
+  r.role = T.Text(r, "semibold", 13)
   r.role:SetWordWrap(true)
   if r.role.SetMaxLines then r.role:SetMaxLines(2) end
 
-  r.status = T.Text(r, "bold", 12)
+  r.status = T.Text(r, "bold", 13)
   r.status:SetWordWrap(true)
   if r.status.SetMaxLines then r.status:SetMaxLines(2) end
 
-  r.experience = T.Text(r, "body", 12)
+  r.experience = T.Text(r, "semibold", 13)
   positionRow(r)
 
   r.line = r:CreateTexture(nil, "BORDER")
   r.line:SetColorTexture(0.2, 0.16, 0.11, 1)
-  r.line:SetHeight(1)
+  r.line:SetHeight(T.PixelSize(1))
   r.line:SetPoint("BOTTOMLEFT")
   r.line:SetPoint("BOTTOMRIGHT")
 
@@ -457,7 +459,7 @@ local function buildHeaders()
     grip:EnableMouse(true)
     grip.line = grip:CreateTexture(nil, "OVERLAY")
     grip.line:SetColorTexture(T.c.line[1], T.c.line[2], T.c.line[3], 1)
-    grip.line:SetWidth(1)
+    grip.line:SetWidth(T.PixelSize(1))
     grip.line:SetPoint("TOPRIGHT", -3, -5)
     grip.line:SetPoint("BOTTOMRIGHT", -3, 5)
     grip:SetScript("OnEnter", function(self)
@@ -470,7 +472,7 @@ local function buildHeaders()
     grip:SetScript("OnLeave", function(self)
       if not drag then
         self.line:SetColorTexture(T.c.line[1], T.c.line[2], T.c.line[3], 1)
-        self.line:SetWidth(1)
+        self.line:SetWidth(T.PixelSize(1))
       end
       GameTooltip:Hide()
     end)
@@ -485,7 +487,7 @@ local function buildHeaders()
       self:SetScript("OnUpdate", nil)
       drag = nil
       self.line:SetColorTexture(T.c.line[1], T.c.line[2], T.c.line[3], 1)
-      self.line:SetWidth(1)
+      self.line:SetWidth(T.PixelSize(1))
     end)
     b.grip = grip
     headers[key] = b
@@ -545,7 +547,7 @@ local function buildCard(parent)
   c.name:SetJustifyH("CENTER")
   c.name:SetWordWrap(true)
   if c.name.SetMaxLines then c.name:SetMaxLines(2) end
-  c.sub = T.Text(c, "body", 12, T.c.muted)
+  c.sub = T.Text(c, "semibold", 13, T.c.muted)
   c.sub:SetPoint("TOP", c.name, "BOTTOM", 0, -3)
   c.sub:SetWidth(CARD_W - 28)
   c.sub:SetJustifyH("CENTER")
@@ -560,7 +562,7 @@ local function buildCard(parent)
   for i, key in ipairs(CARD_KEYS) do
     local k = T.Text(c, "bold", 11, T.c.muted)
     k:SetText(key)
-    local v = T.Text(c, "body", 12, T.c.cream)
+    local v = T.Text(c, "semibold", 13, T.c.cream)
     v:SetWidth(KV_VALUE_W)
     v:SetJustifyH("RIGHT")
     v:SetWordWrap(true)
@@ -575,7 +577,7 @@ local function buildCard(parent)
   c.profTitle:SetPoint("TOPLEFT", c.rule, "BOTTOMLEFT", 0, -(10 + #CARD_KEYS * KV_STEP + 8))
   c.profTitle:SetText("PROFESSIONS")
   -- Shown on the right of the heading when some professions are below the visible area.
-  c.profHint = T.Text(c, "body", 11, T.c.muted)
+  c.profHint = T.Text(c, "body", 12, T.c.muted)
   c.profHint:SetPoint("BOTTOMRIGHT", c.profTitle, "BOTTOMLEFT", CARD_W - 28, 0)
   c.profHint:SetJustifyH("RIGHT")
 
@@ -616,9 +618,9 @@ local function buildCard(parent)
     pr.icon = pr.frame:CreateTexture(nil, "ARTWORK")
     pr.icon:SetSize(18, 18)
     pr.icon:SetPoint("TOPLEFT", 0, 0)
-    pr.name = T.Text(pr.frame, "body", 12)
+    pr.name = T.Text(pr.frame, "semibold", 13)
     pr.name:SetPoint("TOPLEFT", 26, -1)
-    pr.skill = T.Text(pr.frame, "bold", 12, T.c.gold)
+    pr.skill = T.Text(pr.frame, "bold", 13, T.c.gold)
     pr.skill:SetPoint("TOPRIGHT", 0, -1)
     pr.skill:SetJustifyH("RIGHT")
     pr.track = pr.frame:CreateTexture(nil, "ARTWORK")
@@ -629,11 +631,40 @@ local function buildCard(parent)
     pr.fill:SetColorTexture(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
     pr.fill:SetHeight(4)
     pr.fill:SetPoint("TOPLEFT", pr.track, "TOPLEFT", 0, 0)
+    -- "View recipes (42)": opens what this character can craft (UI\Recipes.lua).
+    pr.view = CreateFrame("Button", nil, pr.frame)
+    pr.view:SetPoint("TOPLEFT", 26, -30)
+    pr.view:SetHeight(16)
+    pr.view.icon = pr.view:CreateTexture(nil, "ARTWORK")
+    pr.view.icon:SetSize(12, 12)
+    pr.view.icon:SetPoint("LEFT", 0, 0)
+    pr.view.icon:SetTexture("Interface\\Icons\\INV_Scroll_03")
+    pr.view.label = T.Text(pr.view, "bold", 12, T.c.gold)
+    pr.view.label:SetPoint("LEFT", pr.view.icon, "RIGHT", 5, 0)
+    pr.view.line = pr.view:CreateTexture(nil, "ARTWORK")
+    pr.view.line:SetColorTexture(T.c.gold[1], T.c.gold[2], T.c.gold[3], 0.8)
+    pr.view.line:SetHeight(T.PixelSize(1))
+    pr.view.line:SetPoint("TOPLEFT", pr.view.label, "BOTTOMLEFT", 0, -1)
+    pr.view.line:SetPoint("TOPRIGHT", pr.view.label, "BOTTOMRIGHT", 0, -1)
+    pr.view.line:Hide()
+    pr.view:SetScript("OnEnter", function(self)
+      if not self.clickable then return end
+      self.line:Show()
+      self.label:SetTextColor(1, 0.92, 0.7, 1)
+    end)
+    pr.view:SetScript("OnLeave", function(self)
+      self.line:Hide()
+      local col = self.clickable and T.c.gold or T.c.muted
+      self.label:SetTextColor(col[1], col[2], col[3], 1)
+    end)
+    pr.view:SetScript("OnClick", function(self)
+      if self.clickable and CWC.ShowRecipes and c.rec then CWC.ShowRecipes(c.rec.name, self.prof) end
+    end)
     pr.frame:Hide()
     c.profRows[i] = pr
   end
 
-  c.scanned = T.Text(c, "body", 11, T.c.muted)
+  c.scanned = T.Text(c, "body", 12, T.c.muted)
   c.scanned:SetPoint("BOTTOMLEFT", 14, 12)
 
   c.remove = T.Button(c, "Remove", 72, function()
@@ -743,9 +774,36 @@ local function fillCard(rec)
   card.profTitle:SetPoint("TOPLEFT", card.rule, "BOTTOMLEFT", 0, -(off + 8))
 
   local profs = profList(rec)
+  local y = 0
   for i, pr in ipairs(card.profRows) do
     local p = profs[i]
     if p then
+      pr.frame:ClearAllPoints()
+      pr.frame:SetPoint("TOPLEFT", card.profChild, "TOPLEFT", 0, -y)
+      -- The recipes link, for professions that make things.
+      local crafted = not (CWC.IsGatheringProfession and CWC.IsGatheringProfession(p.name))
+      local entry = crafted and CWC.GetRecipes and CWC.GetRecipes(rec.name, p.name)
+      pr.view.prof = p.name
+      if crafted then
+        local n = entry and #entry.list or 0
+        pr.view.clickable = true
+        if entry then
+          pr.view.label:SetText("View recipes (" .. n .. ")")
+        else
+          pr.view.label:SetText("View recipes")
+        end
+        pr.view.label:SetTextColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
+        local lw = T.Measure(pr.view.label, pr.view.label:GetText())
+        if not lw or lw <= 0 then lw = #pr.view.label:GetText() * 7 end
+        pr.view:SetWidth(17 + lw + 2)
+        pr.view:Show()
+        pr.frame:SetHeight(48)
+        y = y + 56
+      else
+        pr.view:Hide()
+        pr.frame:SetHeight(26)
+        y = y + PROF_STEP
+      end
       pr.icon:SetTexture(T.ProfIcon(p.name))
       T.Fit(pr.name, p.name, CARD_W - 28 - 26 - 66)
       pr.skill:SetText(tostring(p.skill) .. " / " .. tostring(p.max))
@@ -759,7 +817,7 @@ local function fillCard(rec)
   end
   local count = math.min(#profs, PROF_ROWS)
   card.profCount = count
-  card.profChild:SetHeight(math.max(1, count * PROF_STEP - 6))
+  card.profChild:SetHeight(math.max(1, y - 6))
   if card.lastProfRec ~= rec then card.profScroll:SetVerticalScroll(0) end
   card.lastProfRec = rec
   card.profTitle:SetText(#profs == 0 and "PROFESSIONS (NONE RECORDED)" or "PROFESSIONS")
@@ -828,7 +886,7 @@ function CWC.BuildRosterPage(parent)
   applyColumns()
   headerRule = T.Rule(page, 0.3)
   headerRule:SetPoint("TOPLEFT", 0, HEAD_Y - 26)
-  headerRule:SetHeight(1)
+  headerRule:SetHeight(T.PixelSize(1))
 
   scroll = CreateFrame("ScrollFrame", nil, page)
   scroll:SetPoint("TOPLEFT", 0, HEAD_Y - 30)
@@ -895,7 +953,7 @@ local function buildColumnsPanel()
   local close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -2, -2)
   close:SetScript("OnClick", function() p:Hide() end)
-  local hint = T.Text(p, "body", 11, T.c.muted)
+  local hint = T.Text(p, "body", 12, T.c.muted)
   hint:SetPoint("TOPLEFT", 16, -38)
   hint:SetWidth(298)
   hint:SetText("Tick to show a column. Use - and + to change its width, or drag the edge of a column heading.")
@@ -941,7 +999,7 @@ local function buildColumnsPanel()
     layoutColumns()
   end)
   reset:SetPoint("BOTTOMLEFT", 16, 14)
-  local saveNote = T.Text(p, "body", 11, T.c.muted)
+  local saveNote = T.Text(p, "body", 12, T.c.muted)
   saveNote:SetPoint("LEFT", reset, "RIGHT", 12, 0)
   saveNote:SetText("Saved for you only")
 end

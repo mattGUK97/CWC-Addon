@@ -70,12 +70,42 @@ local function readProfessions()
   return list
 end
 
+-- Spec from talent points, as in Classic: the tree with the most points, e.g. "Marksmanship (31/20/0)".
+-- GetTalentTabInfo has returned (name, icon, points, file) in Classic and (id, name, description, icon,
+-- points, ...) in later versions, so both layouts are read.
+local function specFromTalents()
+  if not GetNumTalentTabs or not GetTalentTabInfo then return nil end
+  local okN, tabs = pcall(GetNumTalentTabs)
+  if not okN or not tabs or tabs < 1 then return nil end
+  local points, bestName, bestPoints, total = {}, nil, 0, 0
+  for i = 1, tabs do
+    local r = { pcall(GetTalentTabInfo, i) }
+    local name, spent
+    if r[1] then
+      if type(r[2]) == "string" then
+        name, spent = r[2], r[4]
+      elseif type(r[3]) == "string" then
+        name, spent = r[3], r[6]
+      end
+    end
+    spent = tonumber(spent) or 0
+    points[i] = spent
+    total = total + spent
+    if name and spent > bestPoints then bestName, bestPoints = name, spent end
+  end
+  if not bestName or total == 0 then return nil end
+  return bestName .. " (" .. table.concat(points, "/") .. ")"
+end
+
 local function readSpec()
-  if not GetSpecialization or not GetSpecializationInfo then return nil end
-  local index = GetSpecialization()
-  if not index then return nil end
-  local _, specName = GetSpecializationInfo(index)
-  return specName
+  if GetSpecialization and GetSpecializationInfo then
+    local ok, index = pcall(GetSpecialization)
+    if ok and index then
+      local ok2, _, specName = pcall(GetSpecializationInfo, index)
+      if ok2 and type(specName) == "string" and specName ~= "" then return specName end
+    end
+  end
+  return specFromTalents()
 end
 
 -- Full character name, e.g. "Crippling Anxiety". Forever characters have a first and last name.
@@ -274,8 +304,6 @@ function CWC.CaptureProfessionsWindow(frame, replace)
     CWC.ScanCharacter()
     if CWC.RefreshRoster then pcall(CWC.RefreshRoster) end
     if CWC.SendRecords then CWC.SendRecords() end
-    local fa = found["First Aid"]
-    if fa then CWC.Print("First Aid " .. fa.skill .. "/" .. fa.max .. " saved from the Professions window.") end
   end
   return count
 end
