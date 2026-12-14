@@ -5,6 +5,28 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.9.14",
+    intro = "CWC is now on CurseForge, so updating is one click.",
+    sections = {
+      {
+        title = "Highlights",
+        items = {
+          { text = "CWC is on CurseForge.", sub = {
+            "Install it once from the link in the guild Discord, then update with one click in the CurseForge app.",
+            "Delete your old CWC folder before installing from CurseForge. Your settings and saved data aren't affected.",
+          } },
+        },
+      },
+      {
+        title = "Changes",
+        items = {
+          "The message shown to players outside the guild is now shorter.",
+          "Added the licence for the Cinzel font.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.13",
     intro = "Level 60 and role counts in Statistics, no more chat spam when someone logs off, and tighter guild-only sharing.",
     sections = {

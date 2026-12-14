@@ -35,11 +35,11 @@ function CWC.ShowNotInGuild()
   CWC.ShowDialog({
     title = "Coping with Caffeine",
     text = "Sorry, you're not part of the Coping with Caffeine guild.\n\n"
-      .. "CWC is a private addon for guild members only. If you'd like to join, or think this is a mistake, "
-      .. "please reach out to the Guild Master, " .. CWC.GUILD_MASTER .. ".",
+      .. "CWC is a private addon for guild members only. If you think this is a mistake, "
+      .. "please contact the Guild Master, " .. CWC.GUILD_MASTER .. ".",
   })
   CWC.Print("|cffff5050Sorry, you're not part of the Coping with Caffeine guild.|r CWC is for guild members only. "
-    .. "Please reach out to the Guild Master, " .. CWC.GUILD_MASTER .. ".")
+    .. "If you think this is a mistake, contact the Guild Master, " .. CWC.GUILD_MASTER .. ".")
 end
 
 local function setState(new)

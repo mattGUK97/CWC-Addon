@@ -2,8 +2,10 @@
 ## Title: Coping with Caffeine (CWC)
 ## Notes: Guild roster and shared lists for Coping with Caffeine.
 ## Author: Coping with Caffeine
-## Version: 0.9.13
+## Version: 0.9.14
 ## SavedVariables: CWC_Account, CWC_Characters
+## X-Curse-Project-ID: 1875673
+## X-Website: https://copingwithcaffeine.com/CWC-Addon
 
 Core\Init.lua
 Core\Store.lua
