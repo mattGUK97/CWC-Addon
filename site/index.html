@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coping with Caffeine · WoW: Forever guild</title>
+<meta name="description" content="Coping with Caffeine is a laid-back Alliance guild on a WoW: Forever PvP realm. Socials, raiders and brand new players welcome. Casual raids Wednesday and Sunday at 8pm server time.">
+<link rel="icon" type="image/png" sizes="32x32" href="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/favicon-192.png">
+<link rel="apple-touch-icon" href="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0b0a;
+    --panel: #171310;
+    --panel-hi: #241c15;
+    --line: #56422a;
+    --line-soft: rgba(216, 166, 107, 0.18);
+    --gold: #d8a66b;
+    --gold-hi: #f0c38a;
+    --ember: #ff8a3d;
+    --cream: #ece8e4;
+    --muted: #b0a89f;
+    --sky: #7fb8e8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background:
+      radial-gradient(ellipse 80% 50% at 10% 30%, rgba(216, 166, 107, 0.07), transparent 70%),
+      radial-gradient(ellipse 70% 40% at 90% 60%, rgba(255, 138, 61, 0.05), transparent 70%),
+      radial-gradient(ellipse 80% 40% at 30% 90%, rgba(127, 184, 232, 0.04), transparent 70%),
+      var(--bg);
+    color: var(--cream);
+    font-family: "Barlow", system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  a { color: var(--gold); }
+  img { display: block; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 18px; position: relative; z-index: 1; }
+  h1, h2, h3 { font-family: "Cinzel", serif; font-weight: 700; color: var(--gold); margin: 0; }
+  p { margin: 0 0 12px; }
+
+  /* Drifting embers across the whole page */
+  .embers { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .embers i {
+    position: absolute; bottom: -20px; width: 4px; height: 4px; border-radius: 50%;
+    background: radial-gradient(circle, #ffd29a 0%, var(--ember) 45%, transparent 70%);
+    box-shadow: 0 0 8px 2px rgba(255, 138, 61, 0.45);
+    opacity: 0; animation: rise linear infinite;
+  }
+  @keyframes rise {
+    0% { transform: translate(0, 0) scale(1); opacity: 0; }
+    10% { opacity: 0.9; }
+    70% { opacity: 0.6; }
+    100% { transform: translate(var(--drift, 40px), -105vh) scale(0.4); opacity: 0; }
+  }
+
+  /* Hero */
+  header.hero {
+    position: relative;
+    min-height: 660px;
+    display: flex;
+    align-items: center;
+    background:
+      radial-gradient(ellipse at 50% 120%, rgba(216, 166, 107, 0.22), transparent 60%),
+      linear-gradient(180deg, rgba(13, 11, 10, 0.2), rgba(13, 11, 10, 0.97)),
+      url("https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/banner.jpg") center / cover no-repeat;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero .wrap { text-align: center; padding-top: 70px; padding-bottom: 70px; }
+  .hero img.logo {
+    width: 156px; height: 156px; object-fit: contain; margin: 0 auto;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 26px rgba(216, 166, 107, 0.25));
+    animation: bob 5s ease-in-out infinite;
+  }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  .faction {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 18px;
+    font-weight: 700; font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--sky); border: 1px solid rgba(127, 184, 232, 0.45); border-radius: 999px;
+    padding: 5px 15px; background: rgba(13, 20, 30, 0.6);
+  }
+  .faction::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 8px var(--sky); }
+  .hero h1 { font-size: 58px; line-height: 1.1; margin-top: 14px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6), 0 0 40px rgba(216, 166, 107, 0.25); }
+  .hero .tag { font-size: 20px; max-width: 640px; margin: 16px auto 32px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+  .buttons { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 28px;
+    font-weight: 700; font-size: 17px;
+    text-decoration: none; border-radius: 4px;
+    transition: transform 0.15s, box-shadow 0.2s, background 0.15s;
+  }
+  .btn svg { width: 20px; height: 20px; }
+  .btn.primary {
+    background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+    color: #1a120a; border: 1px solid var(--gold-hi);
+    box-shadow: 0 6px 24px rgba(216, 166, 107, 0.3);
+  }
+  .btn.secondary { background: rgba(13, 11, 10, 0.65); color: var(--gold-hi); border: 1px solid var(--gold); }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 34px rgba(216, 166, 107, 0.45); }
+  .btn.secondary:hover { background: rgba(216, 166, 107, 0.14); }
+
+  /* Sections */
+  section { padding: 84px 0; position: relative; }
+  .head { text-align: center; margin-bottom: 42px; }
+  .eyebrow {
+    display: inline-block; font-weight: 700; font-size: 12px; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--ember); margin-bottom: 8px;
+  }
+  h2 { font-size: 38px; line-height: 1.2; text-shadow: 0 0 30px rgba(216, 166, 107, 0.18); }
+  .ornament { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; }
+  .ornament::before, .ornament::after { content: ""; height: 1px; width: 80px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .ornament::after { transform: scaleX(-1); }
+  .ornament span { width: 8px; height: 8px; transform: rotate(45deg); background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+  /* Welcome cards with race portraits */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; }
+  .card {
+    position: relative; text-align: center;
+    background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 30px 26px 28px; overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent, var(--gold)), transparent);
+  }
+  .card::after {
+    content: ""; position: absolute; left: 50%; top: -60px; width: 260px; height: 200px; transform: translateX(-50%);
+    background: radial-gradient(ellipse, var(--glow, rgba(216, 166, 107, 0.16)), transparent 70%);
+    pointer-events: none;
+  }
+  .card:hover { transform: translateY(-6px); border-color: var(--accent, var(--gold)); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 30px var(--glow, rgba(216, 166, 107, 0.15)); }
+  .portrait {
+    position: relative; z-index: 1;
+    width: 92px; height: 92px; margin: 0 auto 18px; border-radius: 50%; overflow: hidden;
+    border: 3px solid var(--accent, var(--gold));
+    box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.45), 0 0 26px var(--glow, rgba(216, 166, 107, 0.3));
+    background: #000;
+  }
+  .portrait img { width: 100%; height: 100%; object-fit: cover; }
+  .card h3 { position: relative; z-index: 1; font-size: 22px; margin-bottom: 10px; color: var(--accent, var(--gold)); }
+  .card p { position: relative; z-index: 1; color: var(--muted); margin: 0; }
+  .card.new { --accent: #8fd88f; --glow: rgba(143, 216, 143, 0.2); }
+  .card.raid { --accent: #ff9a5a; --glow: rgba(255, 138, 61, 0.22); }
+  .card.social { --accent: #8cc6f0; --glow: rgba(127, 184, 232, 0.2); }
+
+  /* Every class welcome */
+  .classes { display: flex; justify-content: center; flex-wrap: wrap; gap: 22px; margin-top: 54px; }
+  .cls { text-align: center; width: 84px; }
+  .cls img {
+    width: 62px; height: 62px; margin: 0 auto 8px; border-radius: 50%;
+    border: 2px solid var(--c); background: #000;
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.5), 0 0 18px var(--g);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .cls:hover img { transform: translateY(-4px) scale(1.08); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.5), 0 0 28px var(--c); }
+  .cls span { font-weight: 700; font-size: 14px; color: var(--c); }
+  .classes-note { text-align: center; color: var(--muted); margin-top: 18px; font-size: 15px; }
+
+  /* Raid nights band over a blurred banner */
+  section.raids { overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  section.raids::before {
+    content: ""; position: absolute; inset: -40px;
+    background: url("https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/banner.jpg") center 35% / cover no-repeat;
+    filter: blur(14px) saturate(1.2) brightness(0.55);
+    z-index: 0;
+  }
+  section.raids::after {
+    content: ""; position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse at 50% 50%, rgba(255, 138, 61, 0.18), transparent 65%),
+      linear-gradient(180deg, rgba(13, 11, 10, 0.75), rgba(13, 11, 10, 0.55) 50%, rgba(13, 11, 10, 0.85));
+  }
+  .nights { display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; }
+  .night {
+    position: relative; width: 250px; text-align: center; padding: 26px 24px 24px;
+    border: 1px solid rgba(240, 195, 138, 0.55); border-radius: 10px;
+    background: linear-gradient(180deg, rgba(36, 28, 21, 0.88), rgba(18, 14, 11, 0.92));
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .night:hover { transform: translateY(-4px); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55), 0 0 30px rgba(255, 138, 61, 0.3); }
+  .night .cal {
+    width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(180deg, #ff9a5a, #c9652a); color: #1a0e06;
+    font-family: "Cinzel", serif; font-weight: 700; font-size: 20px;
+    box-shadow: 0 0 24px rgba(255, 138, 61, 0.45);
+  }
+  .night .day { font-family: "Cinzel", serif; font-weight: 700; font-size: 26px; color: var(--gold-hi); }
+  .night .time { font-weight: 700; font-size: 19px; margin-top: 2px; }
+  .night .note { color: var(--muted); font-size: 14px; }
+  .night.next { border-color: #ffb27a; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 34px rgba(255, 138, 61, 0.45); }
+  .night .flag {
+    display: none; position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(180deg, #ffb27a, #ff8a3d); color: #1a0e06;
+    font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    padding: 3px 12px; border-radius: 999px; white-space: nowrap;
+  }
+  .night.next .flag { display: block; }
+  .center-note { text-align: center; color: var(--cream); margin-top: 28px; }
+  .center-note a { font-weight: 700; }
+
+  /* Joining timeline */
+  .timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; position: relative; }
+  .timeline::before {
+    content: ""; position: absolute; top: 34px; left: 16%; right: 16%; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), var(--ember), var(--gold), transparent);
+    opacity: 0.6;
+  }
+  .step { text-align: center; position: relative; }
+  .medal {
+    position: relative; z-index: 1;
+    width: 70px; height: 70px; margin: 0 auto 18px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, #4a3622, #140f0b);
+    border: 2px solid var(--gold-hi); color: var(--gold-hi);
+    font-family: "Cinzel", serif; font-weight: 700; font-size: 26px;
+    box-shadow: 0 0 0 6px rgba(216, 166, 107, 0.1), 0 0 26px rgba(216, 166, 107, 0.35);
+  }
+  .step h3 { font-size: 21px; margin-bottom: 8px; }
+  .step p { color: var(--muted); max-width: 290px; margin: 0 auto 12px; }
+  .step a.link { font-weight: 700; text-decoration: none; }
+  .step a.link:hover { text-decoration: underline; }
+
+  /* Discord call to action */
+  .cta {
+    position: relative; overflow: hidden; text-align: center;
+    border-radius: 12px; padding: 48px 30px;
+    border: 1px solid rgba(240, 195, 138, 0.5);
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(127, 184, 232, 0.18), transparent 55%),
+      radial-gradient(ellipse at 80% 100%, rgba(255, 138, 61, 0.2), transparent 55%),
+      linear-gradient(135deg, #2a2018, #15100c);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  }
+  .cta h2 { font-size: 36px; color: var(--gold-hi); }
+  .cta p { color: var(--cream); max-width: 560px; margin: 14px auto 26px; font-size: 18px; }
+  .cta .btn { font-size: 18px; padding: 16px 34px; }
+  .cta .pulse { animation: pulse 2.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 6px 24px rgba(216, 166, 107, 0.3), 0 0 0 10px rgba(240, 195, 138, 0.08), 0 0 40px rgba(240, 195, 138, 0.4); } }
+
+  /* Addon panel with a moving strip of icons */
+  .addon {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 28px;
+    border: 1px solid var(--line); border-radius: 10px; padding: 30px 32px 0;
+    background: radial-gradient(ellipse at 0% 50%, rgba(216, 166, 107, 0.14), transparent 60%), linear-gradient(180deg, var(--panel-hi), var(--panel));
+    overflow: hidden;
+  }
+  .addon > img { width: 100px; height: 100px; object-fit: contain; filter: drop-shadow(0 0 18px rgba(216, 166, 107, 0.3)); }
+  .addon h2 { font-size: 28px; margin-bottom: 8px; }
+  .addon p { color: var(--muted); margin: 0; }
+  .strip { grid-column: 1 / -1; margin: 26px -32px 0; padding: 16px 0; border-top: 1px solid var(--line-soft); background: rgba(0, 0, 0, 0.25); overflow: hidden; }
+  .strip .track { display: flex; gap: 18px; width: max-content; animation: scroll 40s linear infinite; }
+  .strip img { width: 40px; height: 40px; border-radius: 6px; border: 1px solid var(--line); opacity: 0.9; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+
+  footer { padding: 34px 0 44px; color: var(--muted); font-size: 14px; text-align: center; border-top: 1px solid var(--line-soft); position: relative; z-index: 1; }
+  footer a { text-decoration: none; margin: 0 8px; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .strip .track, .hero img.logo, .cta .pulse { animation: none !important; }
+    .embers { display: none; }
+  }
+  @media (max-width: 760px) {
+    .hero h1 { font-size: 40px; }
+    .hero .tag { font-size: 18px; }
+    h2 { font-size: 30px; }
+    .timeline { grid-template-columns: 1fr; gap: 36px; }
+    .timeline::before { display: none; }
+    .addon { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+    .cta h2 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="embers" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="logo" src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/logo.png" alt="Coping with Caffeine logo">
+    <span class="faction">Alliance · PvP · WoW: Forever</span>
+    <h1>Coping with Caffeine</h1>
+    <p class="tag">A laid-back guild for socials, raiders and brand new players alike. Never raided before? Perfect, we're happy to teach.</p>
+    <div class="buttons">
+      <a class="btn primary" href="/discord">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
+        Join our Discord
+      </a>
+      <a class="btn secondary" href="/CWC-Addon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Get the CWC addon
+      </a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">The guild</span>
+      <h2>Everyone's welcome</h2>
+      <div class="ornament"><span></span></div>
+    </div>
+    <div class="grid">
+      <div class="card new">
+        <div class="portrait"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/race/gnome.png" alt=""></div>
+        <h3>New to the game?</h3>
+        <p>Brand new players and first-time raiders are very welcome. Ask anything; we'll show you the ropes.</p>
+      </div>
+      <div class="card raid">
+        <div class="portrait"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/race/dwarf.png" alt=""></div>
+        <h3>Casual raiding</h3>
+        <p>We raid for fun, not for world firsts. Definitely not a hardcore guild, so no pressure if you're still learning.</p>
+      </div>
+      <div class="card social">
+        <div class="portrait"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/race/night-elf.png" alt=""></div>
+        <h3>Socials too</h3>
+        <p>Not into raiding? That's fine. Socials and players of every experience level are just as welcome.</p>
+      </div>
+    </div>
+
+    <div class="classes">
+      <div class="cls" style="--c:#c69b6d;--g:rgba(198,155,109,.45)"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/warrior.png" alt=""><span>Warrior</span></div>
+      <div class="cls" style="--c:#f48cba;--g:rgba(244,140,186,.45)"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/paladin.png" alt=""><span>Paladin</span></div>
+      <div class="cls" style="--c:#aad372;--g:rgba(170,211,114,.45)"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/hunter.png" alt=""><span>Hunter</span></div>
+      <div class="cls" style="--c:#fff468;--g:rgba(255,244,104,.4)"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/rogue.png" alt=""><span>Rogue</span></div>
+      <div class="cls" style="--c:#ffffff;--g:rgba(255,255,255,.35)"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/priest.png" alt=""><span>Priest</span></div>
+      <div class="cls" style="--c:#3fc7eb;--g:rgba(63,199,235,.45)"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/mage.png" alt=""><span>Mage</span></div>
+      <div class="cls" style="--c:#8788ee;--g:rgba(135,136,238,.45)"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/warlock.png" alt=""><span>Warlock</span></div>
+      <div class="cls" style="--c:#ff7c0a;--g:rgba(255,124,10,.45)"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/druid.png" alt=""><span>Druid</span></div>
+    </div>
+    <p class="classes-note">Every class, every level, every playstyle.</p>
+  </div>
+</section>
+
+<section class="raids">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Raid nights</span>
+      <h2>When we raid</h2>
+      <div class="ornament"><span></span></div>
+    </div>
+    <div class="nights">
+      <div class="night" data-day="3"><span class="flag">Next raid</span><div class="cal">WED</div><div class="day">Wednesday</div><div class="time">8pm server time</div><div class="note">Casual raid night</div></div>
+      <div class="night" data-day="0"><span class="flag">Next raid</span><div class="cal">SUN</div><div class="day">Sunday</div><div class="time">8pm server time</div><div class="note">Casual raid night</div></div>
+    </div>
+    <p class="center-note">Raid sign-ups, roles and announcements are all on <a href="/discord">our Discord</a>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Joining</span>
+      <h2>How to join</h2>
+      <div class="ornament"><span></span></div>
+    </div>
+    <div class="timeline">
+      <div class="step">
+        <div class="medal">1</div>
+        <h3>Join the Discord</h3>
+        <p>It's where we organise raids, sort roles and keep everyone in the loop.</p>
+        <a class="link" href="/discord">Join our Discord →</a>
+      </div>
+      <div class="step">
+        <div class="medal">2</div>
+        <h3>Ask for an invite</h3>
+        <p>In game, whisper an officer or the Guild Master, Hello There, for a guild invite.</p>
+      </div>
+      <div class="step">
+        <div class="medal">3</div>
+        <h3>Get the CWC addon</h3>
+        <p>Our own guild addon: the roster, professions, recipes, Kill on Sight alerts and more.</p>
+        <a class="link" href="/CWC-Addon">Get the addon →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top: 20px">
+  <div class="wrap">
+    <div class="cta">
+      <h2>Come say hello</h2>
+      <p>Pop into our Discord, have a chat and find out when we're next online. No experience needed, just bring your coffee.</p>
+      <a class="btn primary pulse" href="/discord">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
+        Join our Discord
+      </a>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top: 0">
+  <div class="wrap">
+    <div class="addon">
+      <img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/logo.png" alt="">
+      <div>
+        <h2>The CWC addon</h2>
+        <p>See who plays what, check what guild mates can craft, track Onyxia attunement and get warned when a Kill on Sight target is nearby. For guild members only.</p>
+      </div>
+      <a class="btn primary" href="/CWC-Addon">Find out more</a>
+      <div class="strip" aria-hidden="true">
+        <div class="track">
+          <img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/alchemy.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/blacksmithing.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/cooking.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/enchanting.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/engineering.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/first-aid.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/fishing.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/herbalism.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/leatherworking.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/mining.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/skinning.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/tailoring.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/warrior.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/mage.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/priest.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/druid.png" alt="">
+          <img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/alchemy.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/blacksmithing.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/cooking.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/enchanting.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/engineering.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/first-aid.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/fishing.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/herbalism.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/leatherworking.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/mining.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/skinning.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/tailoring.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/warrior.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/mage.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/priest.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/druid.png" alt="">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><a href="/discord">Discord</a>·<a href="/CWC-Addon">CWC addon</a></div>
+    <div style="margin-top: 8px">Coping with Caffeine · Alliance · PvP · WoW: Forever</div>
+  </div>
+</footer>
+
+<script>
+  // Embers drifting up the page.
+  (function () {
+    var box = document.querySelector(".embers");
+    if (!box || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    for (var i = 0; i < 26; i++) {
+      var e = document.createElement("i");
+      var size = 2 + Math.random() * 4;
+      e.style.left = (Math.random() * 100) + "%";
+      e.style.width = e.style.height = size + "px";
+      e.style.animationDuration = (12 + Math.random() * 16) + "s";
+      e.style.animationDelay = (-Math.random() * 28) + "s";
+      e.style.setProperty("--drift", ((Math.random() - 0.5) * 160) + "px");
+      box.appendChild(e);
+    }
+  })();
+  // Marks the next raid night (Wednesday or Sunday) by the visitor's day of the week.
+  (function () {
+    var nights = document.querySelectorAll(".night[data-day]");
+    var today = new Date().getDay();
+    var best = null, bestGap = 8;
+    for (var i = 0; i < nights.length; i++) {
+      var gap = (Number(nights[i].getAttribute("data-day")) - today + 7) % 7;
+      if (gap < bestGap) { bestGap = gap; best = nights[i]; }
+    }
+    if (best) best.classList.add("next");
+  })();
+</script>
+
+</body>
+</html>
