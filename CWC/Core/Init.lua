@@ -1,6 +1,6 @@
 local ADDON, CWC = ...
 
-CWC.version = "0.9.11"
+CWC.version = "0.9.12"
 CWC.dataVersion = 1
 CWC.guildRuleset = "PvP"
 CWC.logoPath = "Interface\\AddOns\\CWC\\media\\cwc-logo.tga"

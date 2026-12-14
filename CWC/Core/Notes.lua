@@ -5,6 +5,22 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.9.12",
+    intro = "Coping with Caffeine has its own website: copingwithcaffeine.com",
+    sections = {
+      {
+        title = "Highlights",
+        items = {
+          { text = "The guild has a new home page at copingwithcaffeine.com.", sub = {
+            "Get CWC updates from copingwithcaffeine.com/CWC-Addon.",
+            "Join the guild Discord at copingwithcaffeine.com/discord.",
+          } },
+          "The update reminder, Copy download link and Settings now point to the new address. Old links still work and forward there.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.11",
     intro = "Sharper edges: buttons, boxes and cards no longer lose parts of their borders.",
     sections = {

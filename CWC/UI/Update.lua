@@ -4,7 +4,7 @@ local ADDON, CWC = ...
 -- (see Core\Sync.lua). Once any guild mate runs a newer CWC, this copy warns in chat, in a popup and in
 -- the CWC window, and keeps warning at every login until it is updated.
 
-local URL = "https://copingwithcaffeine.mattgtv.co.uk/CWC-Addon"
+local URL = "https://copingwithcaffeine.com/CWC-Addon"
 local RED = "|cffff5050"
 local warned = {}
 

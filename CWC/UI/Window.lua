@@ -633,7 +633,7 @@ local function buildSettings(outer)
   settingsUI.aboutText = T.Text(about, "body", 13, T.c.muted)
   settingsUI.aboutText:SetPoint("TOPLEFT", 16, -44)
   settingsUI.aboutText:SetWordWrap(true)
-  settingsUI.aboutText:SetText("CWC version " .. CWC.version .. ". Shares your characters, Kill on Sight and Blacklist entries with guild mates who also have CWC. Updates: " .. (CWC.downloadURL or "copingwithcaffeine.mattgtv.co.uk/CWC-Addon") .. ". Icons and typefaces match the Coping with Caffeine site.")
+  settingsUI.aboutText:SetText("CWC version " .. CWC.version .. ". Shares your characters, Kill on Sight and Blacklist entries with guild mates who also have CWC. Updates: " .. (CWC.downloadURL or "copingwithcaffeine.com/CWC-Addon") .. ". Guild Discord: copingwithcaffeine.com/discord")
   settingsUI.about = about
 end
 
