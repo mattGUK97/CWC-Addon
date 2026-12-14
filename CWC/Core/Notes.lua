@@ -5,6 +5,30 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.9.13",
+    intro = "Level 60 and role counts in Statistics, no more chat spam when someone logs off, and tighter guild-only sharing.",
+    sections = {
+      {
+        title = "Highlights",
+        items = {
+          { text = "Statistics now shows Level 60 and roles.", sub = {
+            "How many characters are level 60, split into mains and alts.",
+            "How many tanks, healers and DPS the guild has, from each character's talents, and how many of each are level 60.",
+            "Feral druids are counted on their own, because they can tank or deal damage.",
+          } },
+        },
+      },
+      {
+        title = "Fixes",
+        items = {
+          "No more \"No player named ... is currently playing\" spam in chat when someone logs off while CWC is catching them up.",
+          "Alts that aren't in Coping with Caffeine are no longer shared with the guild, and any that were shared before are removed from everyone's roster.",
+          "CWC now only accepts data sent directly to you from members of the guild, and an officer's approvals, edits and removals must come from that officer.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.12",
     intro = "Coping with Caffeine has its own website: copingwithcaffeine.com",
     sections = {

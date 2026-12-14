@@ -430,6 +430,59 @@ local function fillColumn(col, entries)
   end
 end
 
+-- Roles from a character's spec: the talent tree with the most points ("Protection (5/10/36)") or a
+-- modern spec name. Feral Combat can tank or deal damage in Classic, so it has its own count.
+local ROLE_OF = {
+  WARRIOR = { arms = "dps", fury = "dps", protection = "tank" },
+  PALADIN = { holy = "healer", protection = "tank", retribution = "dps" },
+  HUNTER = { ["beast mastery"] = "dps", marksmanship = "dps", survival = "dps" },
+  ROGUE = { assassination = "dps", combat = "dps", subtlety = "dps", outlaw = "dps" },
+  PRIEST = { discipline = "healer", holy = "healer", shadow = "dps" },
+  MAGE = { arcane = "dps", fire = "dps", frost = "dps" },
+  WARLOCK = { affliction = "dps", demonology = "dps", destruction = "dps" },
+  DRUID = { balance = "dps", ["feral combat"] = "feral", feral = "dps", guardian = "tank", restoration = "healer" },
+  SHAMAN = { elemental = "dps", enhancement = "dps", restoration = "healer" },
+}
+function CWC.RoleOf(rec)
+  if not rec or type(rec.spec) ~= "string" or not rec.classFile then return nil end
+  local tree = string.lower(strtrim((rec.spec:gsub("%s*%(.*$", ""))))
+  local byClass = ROLE_OF[string.upper(rec.classFile)]
+  return byClass and byClass[tree] or nil
+end
+
+-- A role tile: icon, count, and how many of those are level 60.
+local ROLE_ICON = "Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES"
+local ROLE_COORDS = {
+  tank = { 0, 19 / 64, 22 / 64, 41 / 64 },
+  healer = { 20 / 64, 39 / 64, 1 / 64, 20 / 64 },
+  dps = { 20 / 64, 39 / 64, 22 / 64, 41 / 64 },
+}
+local function buildRoleTile(parent, label, role)
+  local tile = T.Card(parent)
+  tile.icon = tile:CreateTexture(nil, "ARTWORK")
+  tile.icon:SetSize(34, 34)
+  tile.icon:SetPoint("LEFT", 14, 0)
+  if role == "feral" then
+    tile.icon:SetTexture(T.ClassIcon("DRUID"))
+  elseif role == "level" then
+    tile.icon:SetTexture(CWC.logoPath)
+  else
+    tile.icon:SetTexture(ROLE_ICON)
+    tile.icon:SetTexCoord(unpack(ROLE_COORDS[role]))
+  end
+  local l = T.Text(tile, "bold", 11, T.c.muted)
+  l:SetPoint("TOPLEFT", tile.icon, "TOPRIGHT", 12, 2)
+  l:SetPoint("RIGHT", tile, "RIGHT", -10, 0)
+  l:SetText(string.upper(label))
+  tile.value = T.Text(tile, "heading", 24, T.c.gold)
+  tile.value:SetPoint("LEFT", tile.icon, "RIGHT", 12, -4)
+  tile.sub = T.Text(tile, "semibold", 12, T.c.cream)
+  tile.sub:SetPoint("LEFT", tile.value, "RIGHT", 8, -1)
+  tile.sub:SetPoint("RIGHT", tile, "RIGHT", -10, 0)
+  tile.sub:SetWordWrap(true)
+  return tile
+end
+
 local function buildStats(outer)
   local area = T.ScrollArea(outer, 56)
   area:SetAllPoints(outer)
@@ -440,16 +493,30 @@ local function buildStats(outer)
   h:SetText("Statistics")
   local sub = T.Text(page, "body", 12, T.c.muted)
   sub:SetPoint("LEFT", h, "RIGHT", 14, 0)
-  sub:SetText("Counted on this computer for now. Guild-wide figures arrive with sync.")
+  sub:SetText("Every guild character CWC knows about, mains and alts.")
 
   statsUI.page = page
   statsUI.total = buildTile(page, "Characters")
   statsUI.mains = buildTile(page, "Mains")
   statsUI.alts = buildTile(page, "Alts")
+
+  statsUI.rolesHead = T.Text(page, "bold", 12, T.c.gold)
+  statsUI.rolesHead:SetText("LEVEL 60 AND ROLES")
+  statsUI.roleTiles = {
+    buildRoleTile(page, "Level 60", "level"),
+    buildRoleTile(page, "Tanks", "tank"),
+    buildRoleTile(page, "Healers", "healer"),
+    buildRoleTile(page, "DPS", "dps"),
+    buildRoleTile(page, "Feral druids", "feral"),
+  }
+  statsUI.rolesNote = T.Text(page, "body", 12, T.c.muted)
+  statsUI.rolesNote:SetWordWrap(true)
   statsUI.classes = buildColumn(page, "Classes")
   statsUI.races = buildColumn(page, "Races")
   statsUI.profs = buildColumn(page, "Professions")
 end
+
+local STATS_COLS_Y = 262 -- where the class, race and profession columns start
 
 local function layoutStats(w)
   local page = statsUI.page
@@ -461,9 +528,21 @@ local function layoutStats(w)
     tile:SetPoint("TOPLEFT", page, "TOPLEFT", (i - 1) * (tw + ROW_GAP), -40)
     tile:SetSize(tw, 70)
   end
+  -- Level 60 and roles: five tiles across.
+  statsUI.rolesHead:ClearAllPoints()
+  statsUI.rolesHead:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -128)
+  local rw = math.floor((w - 4 * ROW_GAP) / 5)
+  for i, tile in ipairs(statsUI.roleTiles) do
+    tile:ClearAllPoints()
+    tile:SetPoint("TOPLEFT", page, "TOPLEFT", (i - 1) * (rw + ROW_GAP), -150)
+    tile:SetSize(rw, 72)
+  end
+  statsUI.rolesNote:ClearAllPoints()
+  statsUI.rolesNote:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -230)
+  statsUI.rolesNote:SetWidth(w)
   for i, col in ipairs(statsUI.cols) do
     col:ClearAllPoints()
-    col:SetPoint("TOPLEFT", page, "TOPLEFT", (i - 1) * (tw + ROW_GAP), -126)
+    col:SetPoint("TOPLEFT", page, "TOPLEFT", (i - 1) * (tw + ROW_GAP), -STATS_COLS_Y)
     col:SetWidth(tw)
   end
   CWC.RefreshStats()
@@ -483,8 +562,22 @@ function CWC.RefreshStats()
   if not statsUI.total then return end
   local total, mains, alts = 0, 0, 0
   local classes, races, profs = {}, {}, {}
+  local sixty, sixtyMains, sixtyAlts, noSpec = 0, 0, 0, 0
+  local roles = { tank = { 0, 0 }, healer = { 0, 0 }, dps = { 0, 0 }, feral = { 0, 0 } }
   for _, rec in ipairs(CWC.AllRecords()) do
     total = total + 1
+    local at60 = (tonumber(rec.level) or 0) >= 60
+    if at60 then
+      sixty = sixty + 1
+      if rec.isMain == true then sixtyMains = sixtyMains + 1 elseif rec.isMain == false then sixtyAlts = sixtyAlts + 1 end
+    end
+    local role = CWC.RoleOf(rec)
+    if role then
+      roles[role][1] = roles[role][1] + 1
+      if at60 then roles[role][2] = roles[role][2] + 1 end
+    else
+      noSpec = noSpec + 1
+    end
     if rec.isMain == true then mains = mains + 1 end
     if rec.isMain == false then alts = alts + 1 end
     if rec.className then
@@ -506,6 +599,16 @@ function CWC.RefreshStats()
   statsUI.total.value:SetText(tostring(total))
   statsUI.mains.value:SetText(tostring(mains))
   statsUI.alts.value:SetText(tostring(alts))
+  local rt = statsUI.roleTiles
+  rt[1].value:SetText(tostring(sixty))
+  rt[1].sub:SetText(sixtyMains .. (sixtyMains == 1 and " main" or " mains") .. ", " .. sixtyAlts .. (sixtyAlts == 1 and " alt" or " alts"))
+  for i, key in ipairs({ "tank", "healer", "dps", "feral" }) do
+    rt[i + 1].value:SetText(tostring(roles[key][1]))
+    rt[i + 1].sub:SetText(roles[key][2] .. " at level 60")
+  end
+  statsUI.rolesNote:SetText("Roles come from each character's talents: the tree with the most points. Feral druids can tank or deal damage, so they're counted on their own. "
+    .. (noSpec > 0 and (noSpec .. (noSpec == 1 and " character has" or " characters have")
+      .. " no role yet: under level 10, or not yet updated to CWC 0.9.9 or newer.") or "Every character has a role."))
   fillColumn(statsUI.classes, sortedEntries(classes))
   fillColumn(statsUI.races, sortedEntries(races))
   fillColumn(statsUI.profs, sortedEntries(profs))
@@ -517,10 +620,10 @@ function CWC.RefreshStats()
     for _, r in ipairs(col.rows) do if r:IsShown() then n = n + 1 end end
     need = math.max(need, 44 + math.max(1, n) * 28 + 10)
   end
-  local avail = (statsUI.area.sf:GetHeight() or 0) - 126
+  local avail = (statsUI.area.sf:GetHeight() or 0) - STATS_COLS_Y
   local colH = math.max(need, avail, 120)
   for _, col in ipairs(statsUI.cols) do col:SetHeight(colH) end
-  statsUI.area.child:SetHeight(126 + colH)
+  statsUI.area.child:SetHeight(STATS_COLS_Y + colH)
   statsUI.area.bar.Update()
 end
 

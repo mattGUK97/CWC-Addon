@@ -161,7 +161,9 @@ function CWC.RelayRecipesTo(target, since)
   -- Our own lists are only passed on when sharing is on; cached guild lists always are.
   for name, profs in pairs(store()) do
     local own = CWC_Characters and CWC_Characters[name] ~= nil
-    if name ~= target and (not own or sharing()) then
+    local rec = own and CWC_Characters[name] or (CWC_Account.remote and CWC_Account.remote[name])
+    -- Only guild characters' lists are passed on.
+    if name ~= target and (not own or sharing()) and CWC.InOurGuild and CWC.InOurGuild(rec) then
       for prof, entry in pairs(profs) do
         if since <= 0 or (entry.at or 0) >= since then sendList(name, prof, target) end
       end
@@ -244,6 +246,7 @@ function CWC.OnRecipeMessage(msg, from, channel)
     -- Someone wants one of our lists.
     local name, prof = p[2], p[3]
     if not name or not prof or not (CWC_Characters and CWC_Characters[name]) or not sharing() then return end
+    if not (CWC.InOurGuild and CWC.InOurGuild(CWC_Characters[name])) then return end
     local key = name .. "|" .. prof
     if answered[key] and GetTime() - answered[key] < RESPOND_EVERY then return end
     if not CWC.GetRecipes(name, prof) then return end
@@ -259,6 +262,9 @@ function CWC.OnRecipeMessage(msg, from, channel)
   if not name or name == "" or not prof or prof == "" or not at or not part or not total then return end
   if total < 1 or total > 60 or part < 1 or part > total then return end
   if CWC_Characters and CWC_Characters[name] then return end -- our own lists only change here
+  -- Only for characters already known to be in the guild.
+  local known = CWC_Account.remote and CWC_Account.remote[name]
+  if not (known and CWC.InOurGuild and CWC.InOurGuild(known)) then return end
   if at > time() + 3600 then return end
   local existing = CWC.GetRecipes(name, prof)
   if existing and (existing.at or 0) >= at then return end

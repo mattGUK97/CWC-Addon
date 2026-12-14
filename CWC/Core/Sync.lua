@@ -70,6 +70,32 @@ end
 -- Outgoing messages are sent one at a time, so the game does not throttle or drop them.
 local queue, busy = {}, false
 
+-- Players we've just whispered addon messages to, and when. Used to recognise (and hide) the game's
+-- "No player named X is currently playing" replies about them.
+local whispered = {}
+
+-- Drops everything still queued for one player (they've logged off).
+local function dropTarget(target)
+  local key = string.lower(target or "")
+  for i = #queue, 1, -1 do
+    if queue[i].target and string.lower(queue[i].target) == key then table.remove(queue, i) end
+  end
+end
+
+-- False when the guild roster says this player is offline (nil when the roster doesn't know).
+local function rosterOnline(name)
+  if not GetNumGuildMembers or not GetGuildRosterInfo then return nil end
+  local want = string.lower(CWC.NormalizeName(name) or "")
+  for i = 1, (GetNumGuildMembers() or 0) do
+    local full, _, _, _, _, _, _, _, online = GetGuildRosterInfo(i)
+    if full and string.lower(CWC.NormalizeName(full) or "") == want then
+      if online == nil then return nil end
+      return online and true or false
+    end
+  end
+  return nil
+end
+
 local function pump()
   local job = table.remove(queue, 1)
   if not job then
@@ -88,6 +114,13 @@ local function pump()
     return
   end
   if job.target then
+    if rosterOnline(job.target) == false then
+      -- They've logged off: don't send them anything else.
+      dropTarget(job.target)
+      C_Timer.After(0, pump)
+      return
+    end
+    whispered[string.lower(job.target)] = GetTime()
     sendFn(PREFIX, job.msg, "WHISPER", job.target)
   elseif IsInGuild() then
     sendFn(PREFIX, job.msg, "GUILD")
@@ -98,6 +131,26 @@ end
 local function send(msg, target)
   table.insert(queue, { msg = msg, target = target })
   if not busy then pump() end
+end
+
+-- The game answers a whisper to someone offline with "No player named X is currently playing". When
+-- that's about a player CWC was just sending to, the rest of their queue is dropped and the message hidden.
+local NOT_FOUND = ERR_CHAT_PLAYER_NOT_FOUND_S and string.gsub(ERR_CHAT_PLAYER_NOT_FOUND_S, "([%%%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
+NOT_FOUND = NOT_FOUND and string.gsub(NOT_FOUND, "%%%%s", "(.+)")
+local function notFoundFilter(_, _, text)
+  if not NOT_FOUND or type(text) ~= "string" then return false end
+  local who = string.match(text, "^" .. NOT_FOUND .. "$")
+  if not who then return false end
+  local key = string.lower(who)
+  local at = whispered[key]
+  if at and GetTime() - at < 15 then
+    dropTarget(who)
+    return true -- hide it: this was CWC talking to someone who just logged off
+  end
+  return false
+end
+if ChatFrame_AddMessageEventFilter then
+  ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", notFoundFilter)
 end
 
 local function requestRoster()
@@ -335,13 +388,31 @@ local function attuneMsg(rec)
   return string.sub("ATN|" .. clean(rec.name) .. "|" .. table.concat(parts, ","), 1, MAX_LEN)
 end
 
+-- True for a character that belongs to Coping with Caffeine. Only these are ever shared: alts on the
+-- same account that are in another guild, or no guild, stay on this computer.
+local function sameGuild(g)
+  return type(g) == "string" and string.lower(strtrim(g)) == string.lower(CWC.GUILD_NAME)
+end
+local function inOurGuild(rec)
+  if not rec then return false end
+  -- The character logged in right now is confirmed by the guild check, even before its scan sees the guild.
+  if rec.name == CWC.PlayerName() and CWC.IsGuildMember and CWC.IsGuildMember() then
+    rec.guild = CWC.GUILD_NAME
+    return true
+  end
+  return sameGuild(rec.guild)
+end
+CWC.InOurGuild = inOurGuild
+
 local function sendRecords()
   if not IsInGuild() then return end
   for _, rec in pairs(CWC_Characters or {}) do
+    if inOurGuild(rec) then
     send(recordMsg(rec))
     send(profMsg(rec))
     local atn = attuneMsg(rec)
     if atn then send(atn) end
+    end
   end
 end
 CWC.SendOwnRecords = sendRecords
@@ -385,6 +456,17 @@ local function storeRemote(msg, from)
   if CWC_Characters and CWC_Characters[name] then return end -- this computer's own record wins
   local scanned = validNumber(p[17], 1, 4102444800)
   if isRemoved(name, scanned) then return end
+  -- Only characters in Coping with Caffeine. (When a long record was cut short before the guild field,
+  -- the guild can't be read, so it's judged by the copy already held.)
+  if p[14] ~= nil then
+    if not sameGuild(p[14]) then
+      if CWC_Account.remote then CWC_Account.remote[name] = nil end
+      pendingProfs[name] = nil
+      return
+    end
+  elseif not (CWC_Account.remote and CWC_Account.remote[name]) then
+    return
+  end
   CWC_Account.remote = CWC_Account.remote or {}
   local existing = CWC_Account.remote[name]
   if existing and existing.lastScanned and (not scanned or scanned < existing.lastScanned) then
@@ -526,7 +608,7 @@ local RELAY_MARGIN = 3600 -- an hour's allowance for clocks that differ between 
 local function relayRecordsTo(target, since)
   local count = 0
   for name, r in pairs(CWC_Account.remote or {}) do
-    if name ~= target and (since <= 0 or (r.lastScanned or 0) >= since - RELAY_MARGIN) then
+    if name ~= target and inOurGuild(r) and (since <= 0 or (r.lastScanned or 0) >= since - RELAY_MARGIN) then
       send(recordMsg(r), target)
       send(profMsg(r), target)
       local atn = attuneMsg(r)
@@ -547,6 +629,8 @@ local function sendHello(full)
   send("HELLO|" .. CWC.version .. "|" .. since)
 end
 
+local handle
+
 local function onAddonMessage(prefix, msg, channel, sender)
   if prefix ~= PREFIX then return end
   if CWC.IsGuildMember and not CWC.IsGuildMember() then return end
@@ -554,22 +638,37 @@ local function onAddonMessage(prefix, msg, channel, sender)
   local from = baseName(sender)
   if from == "" or from == CWC.PlayerName() then return end
   msg = msg or ""
+  if channel == "GUILD" then
+    -- The game only delivers guild-channel messages from members of our guild.
+    handle(msg, channel, from)
+  else
+    -- A whisper can come from anyone, so it's only accepted from someone on the guild roster.
+    whenRankKnown(from, 3, function() handle(msg, channel, from) end)
+  end
+end
+
+handle = function(msg, channel, from)
+  -- On the guild channel, an officer action must come from the officer it names. (In a catch-up, a
+  -- guild mate passes on actions officers took earlier, so there the named officer's rank is checked.)
+  local function byIsSender(by)
+    return channel ~= "GUILD" or string.lower(baseName(by)) == string.lower(from)
+  end
 
   if string.sub(msg, 1, 4) == "REQ|" then
     local p = split(msg, 7) -- REQ, id, key, name, by, date, faction, reason
     applyRequest(p[3], p[2], p[4], p[5], p[6], p[8], p[7])
   elseif string.sub(msg, 1, 4) == "DEN|" then
     local p = split(msg, 3) -- DEN, id, key, approver
-    applyDenial(p[2], p[3], p[4])
+    if byIsSender(p[4]) then applyDenial(p[2], p[3], p[4]) end
   elseif string.sub(msg, 1, 4) == "RMV|" then
     local p = split(msg, 3) -- RMV, id, key, by
-    applyEntryRemoval(p[2], p[3], p[4])
+    if byIsSender(p[4]) then applyEntryRemoval(p[2], p[3], p[4]) end
   elseif string.sub(msg, 1, 4) == "APP|" then
     local p = split(msg, 3) -- APP, id, key, approver
-    applyApproval(p[2], p[3], p[4])
+    if byIsSender(p[4]) then applyApproval(p[2], p[3], p[4]) end
   elseif string.sub(msg, 1, 4) == "EDT|" then
     local p = split(msg, 6) -- EDT, id, key, by, at, name, reason
-    applyEdit(p[2], p[3], p[4], p[5], p[6], p[7])
+    if byIsSender(p[4]) then applyEdit(p[2], p[3], p[4], p[5], p[6], p[7]) end
   elseif string.sub(msg, 1, 4) == "CH3|" then
     storeRemote(msg, from)
   elseif string.sub(msg, 1, 4) == "CHR|" then
@@ -583,7 +682,7 @@ local function onAddonMessage(prefix, msg, channel, sender)
   elseif string.sub(msg, 1, 4) == "DEL|" then
     local p = split(msg, 3) -- DEL, name, by, at
     local name, by, at = p[2], p[3], tonumber(p[4])
-    if at then
+    if at and byIsSender(by) then
       -- Only the Guild Master (rank 0) can remove characters.
       whenRankKnown(by, 5, function(r)
         if r == 0 then applyRemoval(name, by, at) end
@@ -710,6 +809,26 @@ end)
 
 CWC.On("CHAT_MSG_ADDON", onAddonMessage)
 
+-- Removes received characters that aren't in Coping with Caffeine (for example alts in another guild
+-- that older versions of CWC passed on), along with their recipe lists.
+function CWC.PurgeOutsiders()
+  local removed = 0
+  for name, rec in pairs(CWC_Account.remote or {}) do
+    if not inOurGuild(rec) then
+      CWC_Account.remote[name] = nil
+      if CWC_Account.recipes then CWC_Account.recipes[name] = nil end
+      removed = removed + 1
+    end
+  end
+  if removed > 0 then refreshUI("roster") end
+  return removed
+end
+CWC.On("PLAYER_LOGIN", function()
+  C_Timer.After(15, function()
+    if CWC.IsGuildMember and CWC.IsGuildMember() then pcall(CWC.PurgeOutsiders) end
+  end)
+end)
+
 CWC.On("PLAYER_LOGIN", function()
   C_Timer.After(8, sendRecords)
   C_Timer.NewTicker(300, sendRecords)
@@ -719,11 +838,13 @@ end)
 function CWC.AllRecords()
   local out, seen = {}, {}
   for name, rec in pairs(CWC_Characters or {}) do
-    table.insert(out, rec)
-    seen[name] = true
+    if inOurGuild(rec) then
+      table.insert(out, rec)
+      seen[name] = true
+    end
   end
   for name, rec in pairs((CWC_Account and CWC_Account.remote) or {}) do
-    if not seen[name] then table.insert(out, rec) end
+    if not seen[name] and inOurGuild(rec) then table.insert(out, rec) end
   end
   return out
 end
