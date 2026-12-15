@@ -1,0 +1,30 @@
+name: CurseForge
+
+# A tag like v0.9.15 uploads that release to CurseForge.
+# A push to the curseforge-check branch, or running this by hand, only checks the setup and uploads nothing.
+on:
+  push:
+    tags: ["v*"]
+    branches: ["curseforge-check"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  curseforge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check setup
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_GAME_VERSION_ID: ${{ vars.CF_GAME_VERSION_ID }}
+        run: python3 .github/scripts/curseforge.py check
+      - name: Upload release
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_GAME_VERSION_ID: ${{ vars.CF_GAME_VERSION_ID }}
+        run: python3 .github/scripts/curseforge.py upload "${{ github.ref_name }}"
