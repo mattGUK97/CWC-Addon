@@ -225,12 +225,16 @@
     .cta h2 { font-size: 28px; }
   }
 
-  .nav .links a.glow { color: var(--gold-hi); box-shadow: inset 0 0 0 1px rgba(240, 195, 138, 0.35); animation: navglow 2.8s ease-in-out infinite; }
-  @keyframes navglow {
-    50% { box-shadow: inset 0 0 0 1px rgba(240, 195, 138, 0.9), 0 0 16px rgba(240, 195, 138, 0.45); text-shadow: 0 0 10px rgba(240, 195, 138, 0.75); }
+  .nav .links a.glow {
+    color: transparent; -webkit-background-clip: text; background-clip: text;
+    background-image: linear-gradient(100deg, var(--cream) 0%, var(--cream) 38%, var(--gold-hi) 46%, #fff3dc 50%, var(--gold-hi) 54%, var(--cream) 62%, var(--cream) 100%);
+    background-size: 250% 100%; background-position: 100% 0;
+    animation: navshine 4.5s ease-in-out infinite;
   }
+  .nav .links a.glow:hover { color: var(--gold-hi); -webkit-background-clip: border-box; background-clip: border-box; background-image: none; background-color: rgba(216, 166, 107, 0.08); animation: none; }
+  @keyframes navshine { 0%, 45% { background-position: 100% 0; } 85%, 100% { background-position: 0% 0; } }
   @media (prefers-reduced-motion: reduce) {
-    .nav .links a.glow { animation: none; box-shadow: inset 0 0 0 1px rgba(240, 195, 138, 0.7), 0 0 10px rgba(240, 195, 138, 0.3); }
+    .nav .links a.glow { animation: none; color: var(--gold-hi); background-image: none; }
   }
 
   .classes { display: flex; justify-content: center; flex-wrap: wrap; gap: 22px; margin-top: 54px; }
