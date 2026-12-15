@@ -2,7 +2,7 @@
 
 Usage:
   python3 curseforge.py check            list CurseForge's WoW: Forever game versions; uploads nothing
-  python3 curseforge.py upload <tag>     package CWC and upload it as a release
+  python3 curseforge.py upload v<version>  package CWC and upload it as a release
 
 Needs the CF_API_KEY secret (a CurseForge author API token).
 Optional: CF_GAME_VERSION_ID (repository variable) to pin the game version.
