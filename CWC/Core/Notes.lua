@@ -5,6 +5,33 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.9.16",
+    intro = "Roles on the Statistics page now work, and new recruits get a smoother start.",
+    sections = {
+      {
+        title = "Fixes",
+        items = {
+          { text = "Specs and roles now show up.", sub = {
+            "WoW: Forever stores talents differently from Classic, so CWC couldn't read them and every spec was blank.",
+            "CWC now reads your talent points from the new system and shows your spec with the split, like Marksmanship (5/31/15).",
+            "Statistics counts tanks, healers, DPS and feral druids again. Guild mates appear in the counts once they've updated to 0.9.16 and logged in.",
+          } },
+          { text = "Joining the guild while CWC is running now works properly.", sub = {
+            "Before, a recruit who installed CWC before their invite didn't show up for anyone until they reloaded.",
+            "Now CWC switches on as soon as you join: it shares your character, catches you up on the guild's data and opens setup.",
+          } },
+        },
+      },
+      {
+        title = "Changes",
+        items = {
+          "If you're not in a guild yet, CWC no longer shows a popup. A short line in chat says it will start once you've joined Coping with Caffeine.",
+          "New: /cwc talents shows the talent points CWC can see, to help with any spec problems.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.15",
     intro = "No more update popup. CWC now tells you about new versions with a short message in chat.",
     sections = {

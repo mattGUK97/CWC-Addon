@@ -445,9 +445,21 @@ local ROLE_OF = {
 }
 function CWC.RoleOf(rec)
   if not rec or type(rec.spec) ~= "string" or not rec.classFile then return nil end
+  local class = string.upper(rec.classFile)
+  local byClass = ROLE_OF[class]
+  if not byClass then return nil end
   local tree = string.lower(strtrim((rec.spec:gsub("%s*%(.*$", ""))))
-  local byClass = ROLE_OF[string.upper(rec.classFile)]
-  return byClass and byClass[tree] or nil
+  if byClass[tree] then return byClass[tree] end
+  -- Otherwise go by the points split, "(a/b/c)": the tree with the most points, in the game's order.
+  local split = string.match(rec.spec, "%(([%d/]+)%)")
+  local trees = CWC.TALENT_TREES and CWC.TALENT_TREES[class]
+  if not split or not trees then return nil end
+  local best, bestPts, i = nil, 0, 0
+  for n in string.gmatch(split, "%d+") do
+    i = i + 1
+    if tonumber(n) > bestPts then best, bestPts = i, tonumber(n) end
+  end
+  return best and trees[best] and byClass[string.lower(trees[best])] or nil
 end
 
 -- A role tile: icon, count, and how many of those are level 60.
@@ -608,7 +620,7 @@ function CWC.RefreshStats()
   end
   statsUI.rolesNote:SetText("Roles come from each character's talents: the tree with the most points. Feral druids can tank or deal damage, so they're counted on their own. "
     .. (noSpec > 0 and (noSpec .. (noSpec == 1 and " character has" or " characters have")
-      .. " no role yet: under level 10, or not yet updated to CWC 0.9.9 or newer.") or "Every character has a role."))
+      .. " no role yet: under level 10, no talent points spent, or not yet updated to CWC 0.9.16 or newer.") or "Every character has a role."))
   fillColumn(statsUI.classes, sortedEntries(classes))
   fillColumn(statsUI.races, sortedEntries(races))
   fillColumn(statsUI.profs, sortedEntries(profs))
@@ -1131,7 +1143,7 @@ end
 
 function CWC.OpenWindow(key)
   if CWC.GuildState and CWC.GuildState() == "outsider" then
-    CWC.ShowNotInGuild()
+    CWC.ShowNotInGuild(true)
     return
   end
   if not window then

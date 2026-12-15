@@ -70,14 +70,94 @@ local function readProfessions()
   return list
 end
 
--- Spec from talent points, as in Classic: the tree with the most points, e.g. "Marksmanship (31/20/0)".
--- GetTalentTabInfo has returned (name, icon, points, file) in Classic and (id, name, description, icon,
--- points, ...) in later versions, so both layouts are read.
-local function specFromTalents()
+-- The three classic talent trees of each class, in the game's order (left to right).
+local TREES = {
+  WARRIOR = { "Arms", "Fury", "Protection" },
+  PALADIN = { "Holy", "Protection", "Retribution" },
+  HUNTER = { "Beast Mastery", "Marksmanship", "Survival" },
+  ROGUE = { "Assassination", "Combat", "Subtlety" },
+  PRIEST = { "Discipline", "Holy", "Shadow" },
+  SHAMAN = { "Elemental", "Enhancement", "Restoration" },
+  MAGE = { "Arcane", "Fire", "Frost" },
+  WARLOCK = { "Affliction", "Demonology", "Destruction" },
+  DRUID = { "Balance", "Feral Combat", "Restoration" },
+}
+CWC.TALENT_TREES = TREES
+
+local function median(list)
+  local t = {}
+  for i, v in ipairs(list) do t[i] = v end
+  table.sort(t)
+  return t[math.floor((#t + 1) / 2)] or 0
+end
+
+-- WoW: Forever has no classic talent calls (GetTalentTabInfo and the rest are gone). Its three classic
+-- trees are stored as one tree in the newer traits system, laid out side by side, so each talent is put
+-- in the left, middle or right tree by its position, and the points in each are added up.
+-- Returns the points per tree (left to right) and how many talents were read, or nil.
+function CWC.ReadTraitPoints()
+  if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetConfigInfo
+    and C_Traits.GetTreeNodes and C_Traits.GetNodeInfo) then return nil end
+  local ok, configID = pcall(C_ClassTalents.GetActiveConfigID)
+  if not ok or not configID then return nil end
+  local okC, config = pcall(C_Traits.GetConfigInfo, configID)
+  if not okC or type(config) ~= "table" or type(config.treeIDs) ~= "table" then return nil end
+
+  local nodes = {}
+  for _, treeID in ipairs(config.treeIDs) do
+    local okT, ids = pcall(C_Traits.GetTreeNodes, treeID)
+    if okT and type(ids) == "table" then
+      for _, nodeID in ipairs(ids) do
+        local okN, info = pcall(C_Traits.GetNodeInfo, configID, nodeID)
+        if okN and type(info) == "table" and tonumber(info.posX) and tonumber(info.posX) > 0
+          and (tonumber(info.maxRanks) or 0) > 0 then
+          local rank = tonumber(info.ranksPurchased) or tonumber(info.currentRank) or 0
+          table.insert(nodes, { x = tonumber(info.posX), rank = rank })
+        end
+      end
+    end
+  end
+  if #nodes < 3 then return nil end
+
+  -- Some positions come back ten times too large; bring those back in line with the rest.
+  local xs = {}
+  for i, n in ipairs(nodes) do xs[i] = n.x end
+  local mid = median(xs)
+  for _, n in ipairs(nodes) do
+    while mid > 0 and n.x > mid * 4 do n.x = n.x / 10 end
+  end
+
+  -- The two widest gaps between talent columns are the borders between the three trees.
+  local cols, seen = {}, {}
+  for _, n in ipairs(nodes) do
+    local key = math.floor(n.x / 50 + 0.5)
+    if not seen[key] then
+      seen[key] = true
+      table.insert(cols, n.x)
+    end
+  end
+  table.sort(cols)
+  if #cols < 3 then return nil end
+  local gaps = {}
+  for i = 2, #cols do table.insert(gaps, { size = cols[i] - cols[i - 1], at = (cols[i] + cols[i - 1]) / 2 }) end
+  table.sort(gaps, function(a, b) return a.size > b.size end)
+  local cut1, cut2 = gaps[1].at, gaps[2].at
+  if cut1 > cut2 then cut1, cut2 = cut2, cut1 end
+
+  local points = { 0, 0, 0 }
+  for _, n in ipairs(nodes) do
+    local tree = n.x < cut1 and 1 or (n.x < cut2 and 2 or 3)
+    points[tree] = points[tree] + n.rank
+  end
+  return points, #nodes
+end
+
+-- Points per tree from the classic calls, on clients that still have them.
+local function classicPoints()
   if not GetNumTalentTabs or not GetTalentTabInfo then return nil end
   local okN, tabs = pcall(GetNumTalentTabs)
   if not okN or not tabs or tabs < 1 then return nil end
-  local points, bestName, bestPoints, total = {}, nil, 0, 0
+  local points, names = {}, {}
   for i = 1, tabs do
     local r = { pcall(GetTalentTabInfo, i) }
     local name, spent
@@ -88,24 +168,27 @@ local function specFromTalents()
         name, spent = r[3], r[6]
       end
     end
-    spent = tonumber(spent) or 0
-    points[i] = spent
-    total = total + spent
-    if name and spent > bestPoints then bestName, bestPoints = name, spent end
+    points[i] = tonumber(spent) or 0
+    names[i] = name
   end
-  if not bestName or total == 0 then return nil end
-  return bestName .. " (" .. table.concat(points, "/") .. ")"
+  return points, names
 end
 
-local function readSpec()
-  if GetSpecialization and GetSpecializationInfo then
-    local ok, index = pcall(GetSpecialization)
-    if ok and index then
-      local ok2, _, specName = pcall(GetSpecializationInfo, index)
-      if ok2 and type(specName) == "string" and specName ~= "" then return specName end
-    end
+-- The spec is the tree with the most points, shown with the split: "Marksmanship (5/31/15)".
+local function readSpec(classFile)
+  local points, names = classicPoints()
+  if not points then points = CWC.ReadTraitPoints() end
+  if not points then return nil end
+  local best, total = nil, 0
+  for i, p in ipairs(points) do
+    total = total + p
+    if not best or p > points[best] then best = i end
   end
-  return specFromTalents()
+  if not best or total == 0 then return nil end
+  local trees = TREES[string.upper(classFile or "")] or {}
+  local name = (names and names[best]) or trees[best]
+  if not name then return nil end
+  return name .. " (" .. table.concat(points, "/") .. ")"
 end
 
 -- Full character name, e.g. "Crippling Anxiety". Forever characters have a first and last name.
@@ -143,7 +226,7 @@ function CWC.ScanCharacter()
   rec.race = raceName
   rec.className = className
   rec.classFile = classFile
-  rec.spec = readSpec()
+  rec.spec = readSpec(classFile)
   rec.level = UnitLevel("player")
   if ilvl then rec.itemLevel = math.floor(ilvl) end
   rec.professions = readProfessions()

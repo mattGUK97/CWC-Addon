@@ -1,8 +1,9 @@
 local ADDON, CWC = ...
 
--- CWC is for members of the Coping with Caffeine guild only. At startup it checks the player's guild,
--- and anyone outside it gets a message to contact the Guild Master instead of the addon. The window,
--- setup wizard and guild sync stay locked until the check passes.
+-- CWC is for members of the Coping with Caffeine guild only. At startup it checks the player's guild.
+-- A player in another guild gets a message to contact the Guild Master. A player with no guild yet (a
+-- recruit who installed CWC before their invite) gets one friendly line in chat, and CWC starts by itself
+-- as soon as they join. The window, setup wizard and guild sync stay locked until the check passes.
 --
 -- The game briefly reports "no guild" at login and during loading screens (for example after using a
 -- Hearthstone). So a different guild name counts straight away, but a missing guild only counts once the
@@ -14,7 +15,7 @@ CWC.GUILD_MASTER = "Hello There"
 local CONFIRM_AFTER = 15  -- seconds a missing guild must persist before a member counts as having left
 
 local state = "checking" -- "checking", "member" or "outsider"
-local told = false
+local told = nil         -- which outsider message ("noguild" or "other") this session has shown
 local settled = false    -- true once the game has had time to load guild details after login
 local loading = false    -- true while a loading screen is up
 local missingSince       -- when the game first reported no guild, while the player was a member
@@ -31,7 +32,28 @@ function CWC.IsGuildMember()
   return state == "member"
 end
 
-function CWC.ShowNotInGuild()
+-- True when the player isn't in any guild (as opposed to being in a different one).
+local function noGuild()
+  return not IsInGuild() and not GetGuildInfo("player")
+end
+
+-- Shown when a player with no guild opens CWC, and once in chat at login.
+function CWC.ShowWaitingForGuild(dialog)
+  local text = "CWC will start automatically once you've joined Coping with Caffeine."
+  if dialog then
+    CWC.ShowDialog({ title = "Coping with Caffeine", text = text .. "\n\nAsk an Officer or the Guild Master, "
+      .. CWC.GUILD_MASTER .. ", for an invite." })
+  else
+    CWC.Print(text)
+  end
+end
+
+-- explicit: the player tried to open CWC (as opposed to the login check).
+function CWC.ShowNotInGuild(explicit)
+  if noGuild() then
+    CWC.ShowWaitingForGuild(explicit)
+    return
+  end
   CWC.ShowDialog({
     title = "Coping with Caffeine",
     text = "Sorry, you're not part of the Coping with Caffeine guild.\n\n"
@@ -43,18 +65,24 @@ function CWC.ShowNotInGuild()
 end
 
 local function setState(new)
+  local old = state
   state = new
   if state == "outsider" then
     if CWCWindow and CWCWindow:IsShown() then CWCWindow:Hide() end
     if CWCSetupFrame and CWCSetupFrame:IsShown() then CWCSetupFrame:Hide() end
-    if not told then
-      told = true
+    local kind = noGuild() and "noguild" or "other"
+    if told ~= kind then
+      told = kind
       CWC.ShowNotInGuild()
     end
   else
-    told = false
+    told = nil
   end
   if CWC.RefreshSidebar then pcall(CWC.RefreshSidebar) end
+  -- Joined mid-session: do everything a member's login does (see CWC.OnJoinedGuild in Core\Main.lua).
+  if old == "outsider" and state == "member" and CWC.OnJoinedGuild then
+    C_Timer.After(2, function() pcall(CWC.OnJoinedGuild) end)
+  end
 end
 
 local evaluate

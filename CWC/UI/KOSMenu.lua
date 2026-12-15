@@ -51,7 +51,7 @@ end
 
 local function addToKillOnSight(name)
   if CWC.IsGuildMember and not CWC.IsGuildMember() then
-    CWC.ShowNotInGuild()
+    CWC.ShowNotInGuild(true)
     return
   end
   local existing = existingEntry(name)

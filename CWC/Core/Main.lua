@@ -75,19 +75,36 @@ CWC.On("PLAYER_LOGIN", function()
       if tries < 10 then C_Timer.After(2, maybeWizard) end
       return
     end
-    if st ~= "member" then return end
-    local rec = CWC_Characters[CWC.PlayerName()]
-    if not CWC_Account.setupComplete then
-      CWC.ShowSetup("full")
-    elseif rec and rec.isMain == nil then
-      CWC.RequireTag()
-    elseif not CWC_Account.experience and not CWC_Account.experienceSkipped then
-      -- Players who finished setup before 0.8.0 are asked for their experience once.
-      CWC.ShowSetup("experience")
-    end
+    CWC.MaybeShowSetup()
   end
   C_Timer.After(2, maybeWizard)
 end)
+
+-- Opens whichever part of setup this character still needs, if any. Members only.
+function CWC.MaybeShowSetup()
+  if CWC.GuildState and CWC.GuildState() ~= "member" then return end
+  local rec = CWC_Characters[CWC.PlayerName()]
+  if not CWC_Account.setupComplete then
+    CWC.ShowSetup("full")
+  elseif rec and rec.isMain == nil then
+    CWC.RequireTag()
+  elseif not CWC_Account.experience and not CWC_Account.experienceSkipped then
+    -- Players who finished setup before 0.8.0 are asked for their experience once.
+    CWC.ShowSetup("experience")
+  end
+end
+
+-- Called by Core\Guild.lua when the player joins Coping with Caffeine mid-session (for example a recruit
+-- who installed CWC before their invite). Does what a member's login would have done: scans the
+-- character, tells online guild mates about it, asks them for a full catch-up and opens setup.
+function CWC.OnJoinedGuild()
+  pcall(CWC.ScanCharacter)
+  if CWC.RefreshRoster then pcall(CWC.RefreshRoster) end
+  if CWC.SendRecords then CWC.SendRecords() end
+  if CWC.SendHello then CWC.SendHello(true) end
+  CWC.Print("Welcome to Coping with Caffeine! CWC is now on.")
+  C_Timer.After(3, CWC.MaybeShowSetup)
+end
 
 -- Re-scan when something changes, with a short debounce.
 local pending = false
@@ -101,7 +118,7 @@ local function queueScan()
   end)
 end
 for _, ev in ipairs({ "PLAYER_LEVEL_UP", "PLAYER_SPECIALIZATION_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_GUILD_UPDATE",
-  "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE" }) do
+  "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED", "TRAIT_TREE_CURRENCY_INFO_UPDATED" }) do
   CWC.On(ev, queueScan)
 end
 
@@ -116,6 +133,11 @@ SlashCmdList["CWC"] = function(msg)
     CWC.ClearRemote()
   elseif msg == "profs" then
     CWC.DumpSkills()
+  elseif msg == "talents" then
+    local points, count = CWC.ReadTraitPoints()
+    local rec = CWC_Characters[CWC.PlayerName() or ""]
+    CWC.Print("Talents: " .. (points and (table.concat(points, "/") .. " from " .. count .. " talents") or "couldn't be read")
+      .. ". Spec: " .. tostring(rec and rec.spec or "none") .. ".")
   elseif msg == "minimap" then
     CWC.MinimapStatus()
   elseif msg == "minimap reset" then

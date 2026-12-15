@@ -628,6 +628,7 @@ local function sendHello(full)
   local since = full and 0 or (CWC_Account.lastSync or 0)
   send("HELLO|" .. CWC.version .. "|" .. since)
 end
+CWC.SendHello = sendHello
 
 local handle
 
