@@ -77,8 +77,9 @@ def pick_version(versions):
         fail("CurseForge lists no WoW: Forever game versions.")
     interface = toc_field("Interface") or ""
     for v in versions:
-        digits = re.sub(r"\D", "", v.get("name", ""))
-        if digits and digits == interface:
+        parts = [int(x) for x in re.findall(r"\d+", v.get("name", ""))[:3]]
+        parts += [0] * (3 - len(parts))
+        if interface and parts[0] * 10000 + parts[1] * 100 + parts[2] == int(interface):
             return v["id"], f"matches Interface {interface}"
     newest = max(versions, key=lambda v: v["id"])
     return newest["id"], f"newest WoW: Forever version ({newest.get('name')})"
