@@ -5,6 +5,24 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.9.15",
+    intro = "No more update popup. CWC now tells you about new versions with a short message in chat.",
+    sections = {
+      {
+        title = "Changes",
+        items = {
+          { text = "Update notices are quieter.", sub = {
+            "When a newer CWC is out, you'll see one line in chat instead of a popup in the middle of your screen.",
+            "The line comes back every 30 minutes until you update, never in combat.",
+            "The CWC window still shows a banner, and its How to update button explains both ways to update.",
+          } },
+          "Update messages now point to the CurseForge app first. Manual downloads from the website still work.",
+          "Settings > About mentions CurseForge, and its box grows if the text needs more room.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.14",
     intro = "CWC is now on CurseForge, so updating is one click.",
     sections = {

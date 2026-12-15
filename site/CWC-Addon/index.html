@@ -274,6 +274,12 @@
   .path code { font-size: 15px; background: none; padding: 0; }
   .path button { font: inherit; font-weight: 700; font-size: 14px; color: #1a120a; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border: 0; border-radius: 4px; padding: 7px 14px; cursor: pointer; }
   .update-note { text-align: center; color: var(--muted); margin-top: 16px; font-size: 15px; }
+  .install-sub { text-align: center; font-size: 26px; margin: 0 0 30px; }
+  .install-sub small { display: block; font-family: "Barlow", sans-serif; font-weight: 500; font-size: 15px; letter-spacing: 0; color: var(--muted); margin-top: 6px; }
+  .install-sub.second { margin-top: 76px; }
+  .switch-note { max-width: 760px; margin: 0 auto 48px; padding: 18px 24px; text-align: center; }
+  .switch-note b { color: var(--gold-hi); }
+  .switch-note p { margin: 0; }
 
   .faq { max-width: 820px; margin: 0 auto; display: grid; gap: 12px; }
   .faq details { border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(180deg, var(--panel-hi), var(--panel)); transition: border-color 0.2s, box-shadow 0.2s; }
@@ -310,14 +316,14 @@
 <header class="hero">
   <div class="wrap">
     <a class="logo" href="/" aria-label="Back to the Coping with Caffeine home page"><img class="logo" src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/logo.png" alt="Coping with Caffeine logo"></a>
-    <span class="faction">Guild addon · Version 0.9.14</span>
+    <span class="faction">Guild addon · Version 0.9.15</span>
     <h1>The CWC Addon</h1>
     <p class="tag">Coping with Caffeine's own addon for WoW: Forever. A shared roster, professions and recipes, raid attunement, and Kill on Sight and blacklist alerts.</p>
     <div class="buttons">
-      <a class="btn primary" href="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/CWC-Addon.zip" download><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download CWC</a>
+      <a class="btn primary" href="https://www.curseforge.com/wow/addons/cwc-coping-with-caffeine" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Install with CurseForge</a>
       <a class="btn secondary" href="#install">How to install</a>
     </div>
-    <p class="meta">Version 0.9.14 · WoW: Forever · Guild members only</p>
+    <p class="meta">Version 0.9.15 · WoW: Forever · Guild members only</p>
   </div>
 </header>
 
@@ -331,12 +337,12 @@
     <div class="about">
       <div class="text">
         <p class="first">CWC keeps the guild roster up to date automatically, so you can see what everyone plays, which professions they have and whose alt is whose, without asking around.</p>
-        <p>It's built for the guild only. It isn't on a public addon store, it only works for guild members, and it never talks to an outside server.</p>
+        <p>It's built for the guild only. It's on CurseForge so it's easy to install and update, but it only works for guild members, and it never talks to an outside server.</p>
         <div class="pills"><span class="pill">Live roster</span><span class="pill">Recipes</span><span class="pill">Raids</span><span class="pill">Kill on Sight</span><span class="pill">Blacklist</span><span class="pill">Tabard</span></div>
       </div>
       <div>
         <div class="window" role="img" aria-label="Preview of the CWC roster window with example characters">
-          <div class="window-head"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/logo.png" alt=""><b>Coping with Caffeine</b><small>v0.9.14</small></div>
+          <div class="window-head"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/logo.png" alt=""><b>Coping with Caffeine</b><small>v0.9.15</small></div>
           <table class="roster">
             <thead><tr><th>CHARACTER</th><th>PROFESSIONS</th><th class="hide-sm">RACE</th><th>LVL</th><th class="hide-sm">EXPERIENCE</th></tr></thead>
             <tbody>
@@ -346,7 +352,7 @@
           <tr><td><span class="who c-warrior"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/class/warrior.png" alt="">Thane Ironbrew</span></td><td><span class="icons"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/mining.png" alt=""><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/prof/blacksmithing.png" alt=""></span></td><td class="hide-sm"><span class="race"><img src="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/site/CWC-Addon/img/race/dwarf.png" alt="">Dwarf</span></td><td>21</td><td class="hide-sm">Newbie</td></tr>
             </tbody>
           </table>
-          <div class="window-foot">Version 0.9.14 · Shares data with online guild mates who have CWC.</div>
+          <div class="window-foot">Version 0.9.15 · Shares data with online guild mates who have CWC.</div>
         </div>
         <p class="caption">A preview of the roster, with example characters.</p>
       </div>
@@ -405,7 +411,7 @@
       <div class="card a-ember">
         <div class="portrait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div>
         <h3>Update notices</h3>
-        <p>When a guild mate runs a newer version, CWC tells you in a popup and in its window, and keeps reminding you in red in chat until you update.</p>
+        <p>When a guild mate runs a newer version, CWC lets you know with a short message in chat and a banner in its window. Update in one click with the CurseForge app.</p>
       </div>
     </div>
   </div>
@@ -454,8 +460,19 @@
       <h2>How to install</h2>
       <div class="ornament"><span></span></div>
     </div>
+    <div class="switch-note glass"><p><b>Already have CWC?</b> To switch to CurseForge, close the game and delete your old <code>CWC</code> folder from AddOns first, then follow the steps below. Your settings and lists are kept.</p></div>
+    <h3 class="install-sub">With CurseForge<small>Recommended. Updates are one click.</small></h3>
     <div class="timeline" style="--n:4">
-      <div class="step"><div class="medal">1</div><h3>Download</h3><p>Use the Download CWC button on this page.</p></div>
+      <div class="step"><div class="medal">1</div><h3>Get the app</h3><p>Install the <a class="link" href="https://www.curseforge.com/download/app" target="_blank" rel="noopener">CurseForge app</a> and open World of Warcraft.</p></div>
+      <div class="step"><div class="medal">2</div><h3>Pick WoW: Forever</h3><p>Choose your WoW: Forever installation in the app, not Retail or Classic.</p></div>
+      <div class="step"><div class="medal">3</div><h3>Install CWC</h3><p>Open <a class="link" href="https://www.curseforge.com/wow/addons/cwc-coping-with-caffeine" target="_blank" rel="noopener">CWC on CurseForge</a> and click Install.</p></div>
+      <div class="step"><div class="medal">4</div><h3>Start the game</h3><p>Click the CWC minimap button or type <code>/cwc</code>.</p></div>
+    </div>
+    <p class="update-note">Updating: open the CurseForge app and click Update next to CWC, then restart the game.</p>
+
+    <h3 class="install-sub second">Manually<small>If you'd rather not use CurseForge.</small></h3>
+    <div class="timeline" style="--n:4">
+      <div class="step"><div class="medal">1</div><h3>Download</h3><p>Download the <a class="link" href="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/CWC-Addon.zip" download>CWC zip file</a>.</p></div>
       <div class="step"><div class="medal">2</div><h3>Extract</h3><p>Put the <code>CWC</code> folder in your WoW: Forever AddOns folder, shown below.</p></div>
       <div class="step"><div class="medal">3</div><h3>Restart the game</h3><p>Make sure CWC is ticked in the addon list, then log in.</p></div>
       <div class="step"><div class="medal">4</div><h3>Open it</h3><p>Click the CWC minimap button or type <code>/cwc</code>.</p></div>
@@ -478,7 +495,8 @@
     <div class="faq">
       <details><summary>Can anyone use CWC?</summary><p>No. CWC is for members of the Coping with Caffeine guild only. It checks your guild when you log in, and if you're not a member it doesn't share or receive any guild data.</p></details>
       <details><summary>Is CWC safe to install?</summary><p>CWC only reads your own character details and shares them with guild members who have the addon. It never asks for your password, your account details or any payment information, and it doesn't send anything to a website.</p></details>
-      <details><summary>How will I know when there's an update?</summary><p>Addons can't check websites, so CWC learns about new versions from guild mates. As soon as anyone online runs a newer version, CWC shows a popup with the download link, adds a banner to its window and reminds you in red in chat until you update.</p></details>
+      <details><summary>I already have CWC. Do I need to reinstall it?</summary><p>Only if you want one-click updates. Close the game, delete the <code>CWC</code> folder from your AddOns folder, then install CWC with CurseForge. Your settings, characters and lists are kept, because the game saves them in its WTF folder, not in the CWC folder. If you'd rather keep updating by hand, you don't need to change anything.</p></details>
+      <details><summary>How will I know when there's an update?</summary><p>Addons can't check websites, so CWC learns about new versions from guild mates. When anyone online runs a newer version, CWC puts a short message in chat and a banner in its window. Update in the CurseForge app, or download the new zip from this page.</p></details>
       <details><summary>Why can't I see my guild mates' characters yet?</summary><p>When you log in, an online guild mate catches you up on everything they've seen, including characters of people you've never been online with. If the guild is quiet, give it a little while or use Refresh guild data in Settings.</p></details>
       <details><summary>Why didn't a Kill on Sight alert go off?</summary><p>Only approved entries trigger alerts. CWC spots Kill on Sight targets from their nameplate, so keep enemy nameplates switched on (V by default); it reminds you in chat if they're off.</p></details>
       <details><summary>How do I see what a guild mate can craft?</summary><p>Pick them on the Roster, then click View recipes under a profession on the right. Everyone's recipes appear once they've opened that profession window with CWC 0.9.9 or newer.</p></details>
@@ -494,9 +512,12 @@
   <div class="wrap">
     <div class="cta">
       <h2>Ready to install?</h2>
-      <p>Download the latest version and join the guild's roster.</p>
-      <a class="btn primary pulse" href="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/CWC-Addon.zip" download><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download CWC</a>
-      <p class="small">Version 0.9.14 · Zip file · Extract to World of Warcraft\_forever_\Interface\AddOns</p>
+      <p>Get the latest version and join the guild's roster.</p>
+      <div class="buttons">
+        <a class="btn primary pulse" href="https://www.curseforge.com/wow/addons/cwc-coping-with-caffeine" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Install with CurseForge</a>
+        <a class="btn secondary" href="https://raw.githubusercontent.com/mattGUK97/CWC-Addon/main/CWC-Addon.zip" download><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download zip</a>
+      </div>
+      <p class="small">Version 0.9.15 · The zip is for manual installs: extract it to World of Warcraft\_forever_\Interface\AddOns</p>
     </div>
   </div>
 </section>

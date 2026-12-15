@@ -736,7 +736,7 @@ local function buildSettings(outer)
   settingsUI.aboutText = T.Text(about, "body", 13, T.c.muted)
   settingsUI.aboutText:SetPoint("TOPLEFT", 16, -44)
   settingsUI.aboutText:SetWordWrap(true)
-  settingsUI.aboutText:SetText("CWC version " .. CWC.version .. ". Shares your characters, Kill on Sight and Blacklist entries with guild mates who also have CWC. Updates: " .. (CWC.downloadURL or "copingwithcaffeine.com/CWC-Addon") .. ". Guild Discord: copingwithcaffeine.com/discord")
+  settingsUI.aboutText:SetText("CWC version " .. CWC.version .. ". Shares your characters, Kill on Sight and Blacklist entries with guild mates who also have CWC. Install and update it with the CurseForge app, or download it from " .. (CWC.downloadURL or "copingwithcaffeine.com/CWC-Addon") .. ". Guild Discord: copingwithcaffeine.com/discord")
   settingsUI.about = about
 end
 
@@ -760,15 +760,18 @@ local function layoutSettings(w)
   ui.sharing:SetSize(right, ROW1_H)
   ui.note:SetWidth(right - 32)
 
+  -- The second row grows if the About text needs more lines, so it never gets cut off.
+  ui.aboutText:SetWidth(right - 32)
+  local row2H = math.max(170, math.ceil(44 + (ui.aboutText:GetStringHeight() or 0) + 16))
+
   ui.me:ClearAllPoints()
   ui.me:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -row2)
-  ui.me:SetSize(half, 170)
+  ui.me:SetSize(half, row2H)
   ui.tagText:SetWidth(half - 32)
 
   ui.about:ClearAllPoints()
   ui.about:SetPoint("TOPLEFT", page, "TOPLEFT", half + ROW_GAP, -row2)
-  ui.about:SetSize(right, 170)
-  ui.aboutText:SetWidth(right - 32)
+  ui.about:SetSize(right, row2H)
 
   -- Tool buttons fill each row and wrap onto as many rows as the width needs.
   local inner = w - 32
@@ -783,10 +786,10 @@ local function layoutSettings(w)
   end
   local toolsH = 44 + rows * 42 + 8
   ui.tools:ClearAllPoints()
-  ui.tools:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -(row2 + 170 + ROW_GAP))
+  ui.tools:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -(row2 + row2H + ROW_GAP))
   ui.tools:SetSize(w, toolsH)
 
-  page:SetHeight(row2 + 170 + ROW_GAP + toolsH + 4)
+  page:SetHeight(row2 + row2H + ROW_GAP + toolsH + 4)
   ui.area.bar.Update()
 end
 
@@ -889,8 +892,8 @@ function CWC.RefreshUpdateBanner()
   local b = window.updateBanner
   local top = HEADER_H + PAD
   if v then
-    b.title:SetText("UPDATE REQUIRED: CWC " .. v .. " is available. You have " .. CWC.version .. ".")
-    b.body:SetText("Without it, guild sync can stop working and the roster may show missing, mismatched or unreliable data.")
+    b.title:SetText("CWC " .. v .. " is available. You have " .. CWC.version .. ".")
+    b.body:SetText("Update it in the CurseForge app. Until you do, guild sync may miss things.")
     b:Show()
     top = top + BANNER_H + 10
   else
@@ -1084,7 +1087,7 @@ local function build()
   banner.body:SetPoint("BOTTOMLEFT", 50, 9)
   banner.body:SetPoint("RIGHT", banner, "RIGHT", -190, 0)
   banner.body:SetWordWrap(false)
-  local getIt = T.Button(banner, "Get the update", 160, function() CWC.ShowUpdatePopup() end, true)
+  local getIt = T.Button(banner, "How to update", 160, function() CWC.ShowUpdatePopup() end, true)
   getIt:SetPoint("RIGHT", -12, 0)
   banner:Hide()
   window.updateBanner = banner

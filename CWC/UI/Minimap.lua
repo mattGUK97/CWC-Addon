@@ -21,7 +21,7 @@ local function addTooltip(tt)
   tt:AddLine("Coping with Caffeine")
   tt:AddLine("Left-click: roster. Right-click: setup.", 1, 1, 1)
   local v = CWC.UpdateAvailable and CWC.UpdateAvailable()
-  if v then tt:AddLine("Update required: CWC " .. v .. " is available.", 1, 0.35, 0.3) end
+  if v then tt:AddLine("CWC " .. v .. " is available. Update it in the CurseForge app.", 1, 0.82, 0.48) end
 end
 
 -- LibDBIcon keeps its own settings table (position and hidden state) inside CWC's saved settings.
