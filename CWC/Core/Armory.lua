@@ -2,7 +2,8 @@ local ADDON, CWC = ...
 
 -- Armory data: what everyone is wearing and their talents in both specs. Each copy of CWC reads its own
 -- character and shares it with the guild, so anyone's gear can be looked up even when they're offline.
--- UI\Armory.lua shows it. Players without CWC can be inspected when they're close by.
+-- UI\Armory.lua shows it. Only guild members are ever read, kept or shown. The ones
+-- without CWC can be inspected when they're in your group.
 --
 -- Saved in CWC_Account.gear[name] = { at = time, p = payload }, with the payload kept as it was sent:
 --   version ~ item level ~ race ID ~ sex ~ hidden (1 helm, 2 cloak) ~ spec in use ~ gear ~ spec 1 ~ spec 2
@@ -49,7 +50,6 @@ local function store(kind)
   CWC_Account[kind] = CWC_Account[kind] or {}
   return CWC_Account[kind]
 end
-local guests = {} -- people inspected this session who aren't in the guild (raid pick-ups)
 
 local function splitOn(s, sep)
   local out = {}
@@ -114,7 +114,7 @@ function CWC.GetGear(name)
     local g = parse(e.p)
     if g then return g, e.at, false, e.p end
   end
-  e = (CWC_Account.inspected and CWC_Account.inspected[name]) or guests[name]
+  e = CWC_Account.inspected and CWC_Account.inspected[name]
   if e then
     local g = parse(e.p)
     if g then return g, e.at, true, e.p end
@@ -122,25 +122,19 @@ function CWC.GetGear(name)
   return nil
 end
 
--- Everyone the Armory can list: the roster, plus guild mates without CWC who've been inspected. With
--- withGuests, also anyone from outside the guild inspected this session.
-function CWC.ArmoryRecords(withGuests)
+-- Everyone the Armory can list: the roster, plus guild mates without CWC who've been inspected.
+function CWC.ArmoryRecords()
   local out, seen = {}, {}
   for _, rec in ipairs(CWC.AllRecords()) do
     table.insert(out, rec)
     seen[rec.name or ""] = true
   end
-  local function add(list, guest)
-    for name, e in pairs(list or {}) do
-      if not seen[name] then
-        seen[name] = true
-        table.insert(out, { name = name, classFile = e.classFile, className = e.className, race = e.race,
-          level = e.level, inspectedOnly = true, guest = guest })
-      end
+  for name, e in pairs(CWC_Account.inspected or {}) do
+    if not seen[name] then
+      table.insert(out, { name = name, classFile = e.classFile, className = e.className, race = e.race,
+        level = e.level, inspectedOnly = true })
     end
   end
-  add(CWC_Account.inspected, false)
-  if withGuests then add(guests, true) end
   return out
 end
 
@@ -427,6 +421,13 @@ CWC.On("PLAYER_LOGIN", function()
       CWC_Account.inspected[name] = nil
     end
   end
+  -- Anyone who has left the guild goes too, once the guild roster has loaded.
+  C_Timer.After(30, function()
+    if (GetNumGuildMembers and GetNumGuildMembers() or 0) == 0 then return end
+    for name in pairs(CWC_Account.inspected or {}) do
+      if CWC.GuildRank(name) == nil then CWC_Account.inspected[name] = nil end
+    end
+  end)
 end)
 
 local requested = {}
@@ -542,7 +543,23 @@ local function same(a, b)
   return ok and r
 end
 
+-- True only when this player is in Coping with Caffeine.
+local function unitInGuild(unit)
+  local ok, yes = pcall(function()
+    local guild = GetGuildInfo(unit)
+    if hidden(guild) then return false end
+    if type(guild) == "string" and guild ~= "" then
+      return string.lower(guild) == string.lower(CWC.GUILD_NAME)
+    end
+    -- The game doesn't always know the guild of someone far away: go by the guild roster instead.
+    if UnitIsInMyGuild then return UnitIsInMyGuild(unit) == true end
+    return CWC.GuildRank(GetUnitName(unit, true)) ~= nil
+  end)
+  return ok and yes == true
+end
+
 local function readUnit(unit)
+  if not unitInGuild(unit) then return nil end
   local name = CWC.NormalizeName(GetUnitName(unit, true))
   local gear, count = packGear(unit)
   if not name or count == 0 then return nil end
@@ -552,24 +569,15 @@ local function readUnit(unit)
   local p = table.concat({ "1", "", numberOr(raceID, ""), numberOr(UnitSex(unit), ""), 0, 1, gear, packSpec(id), "" }, "~")
   if not validPayload(p) then return nil end
   local entry = { at = time(), p = p, race = race, className = className, classFile = classFile, level = UnitLevel(unit) }
-  local guild = GetGuildInfo(unit)
-  local ours = type(guild) == "string" and not hidden(guild) and string.lower(guild) == string.lower(CWC.GUILD_NAME)
-  if CWC_Characters and CWC_Characters[name] then return name end
-  if ours then
-    store("inspected")[name] = entry
-  else
-    guests[name] = entry
-  end
+  if not (CWC_Characters and CWC_Characters[name]) then store("inspected")[name] = entry end
   return name
 end
 
 local nextInspect
 local function finish(name)
-  local job = current
   current = nil
   progress.done = progress.done + 1
   if name then progress.read = progress.read + 1 end
-  if job and job.callback then pcall(job.callback, name) end
   refresh()
   C_Timer.After(0.6, nextInspect)
 end
@@ -607,25 +615,14 @@ function CWC.InspectProgress()
   return nil
 end
 
-local function enqueue(unit, callback)
+local function enqueue(unit)
   if #queue == 0 and not current then progress.done, progress.total, progress.read = 0, 0, 0 end
-  table.insert(queue, { unit = unit, guid = UnitGUID(unit), callback = callback })
+  table.insert(queue, { unit = unit, guid = UnitGUID(unit) })
   progress.total = progress.total + 1
   nextInspect()
 end
 
--- Inspects your target. callback(name) gets nil if it didn't work.
-function CWC.InspectTarget(callback)
-  local ok, player = pcall(function() return UnitExists("target") and UnitIsPlayer("target") end)
-  if not ok or not player then return false, "Target a player first." end
-  if UnitIsUnit("target", "player") then return false, "That's you. Pick yourself from the list instead." end
-  local okC, can = pcall(CanInspect, "target")
-  if not okC or not can then return false, "You can't inspect them from here. Move closer and try again." end
-  enqueue("target", callback)
-  return true
-end
-
--- Names and units of everyone in your party or raid, you included.
+-- Names and units of the guild members in your party or raid, you included.
 function CWC.GroupUnits()
   local out = {}
   local raid = IsInRaid and IsInRaid()
@@ -634,7 +631,7 @@ function CWC.GroupUnits()
     for i = 1, raid and n or n - 1 do
       local unit = (raid and "raid" or "party") .. i
       local name = CWC.NormalizeName(GetUnitName(unit, true))
-      if name then out[name] = unit end
+      if name and unitInGuild(unit) then out[name] = unit end
     end
   end
   local me = CWC.PlayerName()
@@ -642,7 +639,7 @@ function CWC.GroupUnits()
   return out
 end
 
--- Inspects everyone in your group whose own CWC hasn't shared their gear. Returns how many were queued,
+-- Inspects the guild members in your group whose own CWC hasn't shared their gear. Returns how many were queued,
 -- and how many are too far away.
 function CWC.InspectGroup()
   local queued, far = 0, 0

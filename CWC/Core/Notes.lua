@@ -5,6 +5,22 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.10.1",
+    intro = "The Armory is now strictly guild only.",
+    sections = {
+      {
+        title = "Fixes",
+        items = {
+          { text = "Only Coping with Caffeine members can appear in the Armory and Raid Check.", sub = {
+            "Inspect target has been removed. It could add players from outside the guild by accident.",
+            "Any outsider it added is gone after this update.",
+            "Inspect my group and My group only now skip anyone who isn't in the guild.",
+          } },
+        },
+      },
+    },
+  },
+  {
     version = "0.10.0",
     intro = "The Armory is here: look up anyone in the guild and see what they're wearing, even when they're offline.",
     sections = {
@@ -15,7 +31,6 @@ CWC.RELEASE_NOTES = {
             "Hover any item for its full tooltip. Anything missing an enchant is pointed out.",
             "The Talents tab shows both specs.",
             "You and anyone close by are drawn exactly as you look. Everyone else gets a gear preview: the right race in the right gear, with your character's sex, face and hair.",
-            "Inspect target adds players who don't have CWC.",
           } },
           "On the Roster, View in Armory opens the character you've picked.",
           "Your gear and talents are now shared with guild mates who have CWC. Each character appears once it logs in with 0.10.0.",
@@ -26,7 +41,7 @@ CWC.RELEASE_NOTES = {
         items = {
           { text = "One table with everyone's item level, green items, missing enchants and empty slots.", sub = {
             "Click a heading to sort, hover a row for the details, or click it to open that character.",
-            "My group only narrows it to your party or raid. Inspect my group fills in anyone who isn't sharing their gear.",
+            "My group only narrows it to your party or raid. Inspect my group fills in guild mates who aren't sharing their gear.",
           } },
         },
       },

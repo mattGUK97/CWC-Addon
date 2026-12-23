@@ -1007,6 +1007,7 @@ CWC.SyncClean = clean
 CWC.IsGuildMateOnline = rosterOnline
 CWC.RequestGuildRoster = requestRoster
 CWC.WhenRankKnown = whenRankKnown
+CWC.GuildRank = rankOf
 CWC.SYNC_MAX_LEN = MAX_LEN
 
 -- Lets other files send this computer's characters to the guild (for example after a profession update).

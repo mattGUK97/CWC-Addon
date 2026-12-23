@@ -60,7 +60,7 @@ local function savedSpec(rec)
 end
 
 local function findRecord(name)
-  for _, rec in ipairs(CWC.ArmoryRecords(true)) do
+  for _, rec in ipairs(CWC.ArmoryRecords()) do
     if rec.name == name then return rec end
   end
   return nil
@@ -511,7 +511,7 @@ end
 
 local function fillList()
   local list = {}
-  for _, rec in ipairs(CWC.ArmoryRecords(true)) do
+  for _, rec in ipairs(CWC.ArmoryRecords()) do
     local hay = string.lower((rec.name or "") .. " " .. (rec.className or "") .. " " .. (rec.spec or ""))
     if rec.name and (query == "" or string.find(hay, query, 1, true)) then
       table.insert(list, { rec = rec, has = CWC.GetGear(rec.name) ~= nil })
@@ -599,11 +599,11 @@ local function fillProfile()
 
   local status = ""
   if g and inspected then
-    status = "Inspected " .. timeAgo(at) .. (rec.guest and "  ·  not in the guild" or "")
+    status = "Inspected " .. timeAgo(at)
   elseif g then
     status = "Updated " .. timeAgo(freshness(rec, at))
   elseif rec then
-    status = "No gear yet. It arrives once they log in with CWC 0.10.0 or newer, or you can inspect them when they're nearby."
+    status = "No gear yet. It arrives once they log in with CWC 0.10.0 or newer."
   end
   if message and GetTime() - messageAt < 8 then status = message end
   ui.status:SetText(status)
@@ -637,7 +637,7 @@ local CHECK_COLS = {
 local function checkList()
   local group = settings().raidCheckGroup and CWC.GroupUnits() or nil
   local list, without = {}, 0
-  for _, rec in ipairs(CWC.ArmoryRecords(group ~= nil)) do
+  for _, rec in ipairs(CWC.ArmoryRecords()) do
     if rec.name and (not group or group[rec.name]) and (not settings().raidCheck60 or (rec.level or 0) >= 60) then
       local g, at, inspected = CWC.GetGear(rec.name)
       local e = { rec = rec, name = string.lower(rec.name), g = g, inspected = inspected }
@@ -656,7 +656,7 @@ local function checkList()
       if group then group[rec.name] = nil end
     end
   end
-  -- Anyone in the group CWC knows nothing about still gets a row, so nobody is missed.
+  -- Any guild member in the group CWC knows nothing about still gets a row, so nobody is missed.
   for name, unit in pairs(group or {}) do
     local level = UnitLevel(unit)
     if not settings().raidCheck60 or (tonumber(level) or 0) >= 60 then
@@ -715,7 +715,7 @@ local function checkRow(i)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
     GameTooltip:AddLine(self.e.rec.name, T.ClassColour(self.e.rec.classFile))
     if not a then
-      GameTooltip:AddLine("No gear yet. Inspect them when they're nearby, or ask them to update CWC.", 0.8, 0.8, 0.8, true)
+      GameTooltip:AddLine("No gear yet. Ask them to update CWC, or use Inspect my group when they're in your group.", 0.8, 0.8, 0.8, true)
     else
       if #a.low > 0 then
         GameTooltip:AddLine("Green or worse", T.c.gold[1], T.c.gold[2], T.c.gold[3])
@@ -849,7 +849,6 @@ local function draw()
   ui.checkBtn:SetShown(officer)
   toggle(ui.profileBtn, mode == "profile")
   toggle(ui.checkBtn, mode == "check")
-  ui.inspectBtn:SetShown(mode == "profile")
   ui.list:SetShown(mode == "profile")
   ui.profile:SetShown(mode == "profile")
   ui.check:SetShown(mode == "check")
@@ -897,18 +896,6 @@ function CWC.BuildArmoryPage(page)
   ui.checkBtn:SetPoint("TOPRIGHT", 0, 2)
   ui.profileBtn = toggleButton(page, "Characters", 104, function() mode = "profile"; CWC.RefreshArmory() end)
   ui.profileBtn:SetPoint("RIGHT", ui.checkBtn, "LEFT", -8, 0)
-  ui.inspectBtn = T.Button(page, "Inspect target", 120, function()
-    local ok, why = CWC.InspectTarget(function(name)
-      if name then
-        CWC.SelectArmory(name)
-      else
-        setMessage("That didn't work. Stay close to them, out of combat, and try again.")
-      end
-    end)
-    setMessage(ok and "Inspecting your target" or why)
-  end)
-  ui.inspectBtn:SetPoint("TOPLEFT", LIST_W + 12, 2)
-
   -- Left: everyone, those with gear to show first.
   local list = T.Card(page)
   ui.list = list
@@ -1002,7 +989,7 @@ function CWC.BuildArmoryPage(page)
   local inspect = T.Button(ck, "Inspect my group", 136, function()
     local queuedCount, far = CWC.InspectGroup()
     if queuedCount == 0 and far == 0 then
-      setMessage("Nobody in your group needs inspecting")
+      setMessage("No guild mates in your group need inspecting")
     elseif far > 0 then
       setMessage(queuedCount .. " to inspect, " .. far .. " too far away")
     else
