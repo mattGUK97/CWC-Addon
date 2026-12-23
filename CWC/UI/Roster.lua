@@ -604,7 +604,7 @@ local function buildCard(parent)
   -- window never pushes any of them off the card: the mouse wheel scrolls through the rest.
   local ps = CreateFrame("ScrollFrame", nil, c)
   ps:SetPoint("TOPLEFT", c.profTitle, "BOTTOMLEFT", 0, -8)
-  ps:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -14, 34)
+  ps:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -14, 74)
   ps:SetClipsChildren(true)
   local pc = CreateFrame("Frame", nil, ps)
   pc:SetSize(CARD_W - 28, PROF_STEP)
@@ -683,6 +683,12 @@ local function buildCard(parent)
     c.profRows[i] = pr
   end
 
+  -- Opens this character's gear and talents.
+  c.armory = T.Button(c, "View in Armory", CARD_W - 28, function()
+    if c.rec and c.rec.name then CWC.OpenArmory(c.rec.name) end
+  end)
+  c.armory:SetPoint("BOTTOMLEFT", 14, 38)
+
   c.scanned = T.Text(c, "body", 12, T.c.muted)
   c.scanned:SetPoint("BOTTOMLEFT", 14, 12)
 
@@ -740,6 +746,7 @@ end
 local function fillCard(rec)
   card.rec = rec
   card.remove:SetShown(canRemove(rec))
+  card.armory:SetShown(rec ~= nil)
   if not rec then
     card.classIcon:Hide()
     card.name:SetText("No characters yet")

@@ -2,7 +2,7 @@ local ADDON, CWC = ...
 local T = CWC.Theme
 
 -- Wide enough for every roster column plus the character card, so nothing has to be cut off.
-local MIN_W, MIN_H = 1280, 640
+local MIN_W, MIN_H = 1280, 700
 local MAX_W, MAX_H = 1700, 950
 local DEF_W, DEF_H = 1360, 760
 local HEADER_H, FOOTER_H, SIDE_W, PAD = 96, 30, 212, 14
@@ -14,6 +14,7 @@ local REQUEST_KEYS = { kos = true, blacklist = true }
 -- Icons come from the game's built-in icon set. A missing path shows a question mark rather than failing.
 local TABS = {
   { key = "roster", label = "Roster", icon = "Interface\\Icons\\INV_Misc_GroupLooking" },
+  { key = "armory", label = "Armory", icon = "Interface\\Icons\\INV_Chest_Plate03" },
   { key = "kos", label = "Kill on Sight", icon = "Interface\\Icons\\INV_Sword_04" },
   { key = "blacklist", label = "Blacklist", icon = "Interface\\Icons\\INV_Misc_Note_01" },
   { key = "raid", label = "Raids", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01" },
@@ -220,6 +221,7 @@ local function selectTab(key)
   for k, p in pairs(pages) do p:SetShown(k == key) end
   for k, b in pairs(navItems) do b:SetActive(k == key) end
   if key == "roster" then CWC.RefreshRoster() end
+  if key == "armory" then CWC.RefreshArmory() end
   if REQUEST_KEYS[key] then CWC.RefreshList(key) end
   if key == "stats" then CWC.RefreshStats() end
   if key == "settings" then CWC.RefreshSettings() end
@@ -889,6 +891,7 @@ local function relayout()
   layoutList("blacklist", w)
   layoutStats(w)
   layoutSettings(w)
+  if CWC.LayoutArmory then CWC.LayoutArmory() end
 end
 
 -- Runs one layout step. A failure prints its name and message in chat instead of stopping the window.
@@ -1043,8 +1046,8 @@ local function build()
   sideRule:SetPoint("BOTTOMRIGHT")
 
   -- Grouped navigation, with muted gold group headings.
-  local NAV_Y = { roster = -34, kos = -70, blacklist = -106, raid = -142, tabard = -178, stats = -236, settings = -272 }
-  local GROUP_HEADS = { { text = "GUILD", y = -16 }, { text = "TOOLS", y = -218 } }
+  local NAV_Y = { roster = -34, armory = -70, kos = -106, blacklist = -142, raid = -178, tabard = -214, stats = -272, settings = -308 }
+  local GROUP_HEADS = { { text = "GUILD", y = -16 }, { text = "TOOLS", y = -254 } }
   for _, g in ipairs(GROUP_HEADS) do
     local gh = T.Text(side, "bold", 10, T.c.gold)
     gh:SetPoint("TOPLEFT", 22, g.y)
@@ -1073,6 +1076,7 @@ local function build()
   end
 
   CWC.BuildRosterPage(pages.roster)
+  CWC.BuildArmoryPage(pages.armory)
   buildListPage("kos", pages.kos, "Kill on Sight", "Mark enemies to hunt. Requests go to officers for approval, and approved entries show for everyone in the guild who has CWC.")
   buildListPage("blacklist", pages.blacklist, "Blacklist", "Players to avoid, such as scammers and ninja looters. Requests need officer approval.")
   CWC.BuildRaidPage(pages.raid)

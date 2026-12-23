@@ -5,6 +5,34 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.10.0",
+    intro = "The Armory is here: look up anyone in the guild and see what they're wearing, even when they're offline.",
+    sections = {
+      {
+        title = "New: the Armory",
+        items = {
+          { text = "A new Armory page in the menu on the left, with everyone's gear, talents and a 3D view.", sub = {
+            "Hover any item for its full tooltip. Anything missing an enchant is pointed out.",
+            "The Talents tab shows both specs.",
+            "You and anyone close by are drawn exactly as you look. Everyone else gets a gear preview: the right race in the right gear, with your character's sex, face and hair.",
+            "Inspect target adds players who don't have CWC.",
+          } },
+          "On the Roster, View in Armory opens the character you've picked.",
+          "Your gear and talents are now shared with guild mates who have CWC. Each character appears once it logs in with 0.10.0.",
+        },
+      },
+      {
+        title = "New for officers: Raid Check",
+        items = {
+          { text = "One table with everyone's item level, green items, missing enchants and empty slots.", sub = {
+            "Click a heading to sort, hover a row for the details, or click it to open that character.",
+            "My group only narrows it to your party or raid. Inspect my group fills in anyone who isn't sharing their gear.",
+          } },
+        },
+      },
+    },
+  },
+  {
     version = "0.9.17",
     intro = "See who can open UBRS without asking in chat, and guild sharing that doesn't lose things along the way.",
     sections = {

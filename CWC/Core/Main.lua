@@ -153,8 +153,8 @@ SlashCmdList["CWC"] = function(msg)
     CWC.Print(CWC.keyPreview
       and "UBRS key preview on. This character shows the key and your other characters show the faded one. Only you can see this. Type /cwc keytest again to turn it off."
       or "UBRS key preview off.")
-  elseif msg == "armorytest" then
-    CWC.ShowArmoryTest()
+  elseif msg == "armory" then
+    CWC.OpenWindow("armory")
   elseif msg == "versions" then
     CWC.PrintGuildVersions()
   elseif msg == "update" then

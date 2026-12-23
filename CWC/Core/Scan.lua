@@ -91,11 +91,23 @@ local function median(list)
   return t[math.floor((#t + 1) / 2)] or 0
 end
 
+-- The spell behind a chosen talent, for its name, icon and tooltip.
+local function talentSpell(configID, info)
+  local entryID = type(info.activeEntry) == "table" and info.activeEntry.entryID
+    or (type(info.entryIDs) == "table" and info.entryIDs[1])
+  if not entryID or not C_Traits.GetEntryInfo or not C_Traits.GetDefinitionInfo then return nil end
+  local ok, entry = pcall(C_Traits.GetEntryInfo, configID, entryID)
+  if not ok or type(entry) ~= "table" or not entry.definitionID then return nil end
+  local okD, def = pcall(C_Traits.GetDefinitionInfo, entry.definitionID)
+  if not okD or type(def) ~= "table" then return nil end
+  return tonumber(def.spellID) or tonumber(def.overriddenSpellID)
+end
+
 -- WoW: Forever has no classic talent calls (GetTalentTabInfo and the rest are gone). Its three classic
 -- trees are stored as one tree in the newer traits system, laid out side by side, so each talent is put
 -- in the left, middle or right tree by its position, and the points in each are added up.
--- Returns the points per tree (left to right) and how many talents were read, or nil. Reads the talents
--- in use unless it's given another set's ID.
+-- Returns the points per tree (left to right), how many talents were read, and each tree's chosen talents
+-- in order as { spell, rank, max }, or nil. Reads the talents in use unless it's given another set's ID.
 function CWC.ReadTraitPoints(wanted)
   if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetConfigInfo
     and C_Traits.GetTreeNodes and C_Traits.GetNodeInfo) then return nil end
@@ -114,7 +126,8 @@ function CWC.ReadTraitPoints(wanted)
         if okN and type(info) == "table" and tonumber(info.posX) and tonumber(info.posX) > 0
           and (tonumber(info.maxRanks) or 0) > 0 then
           local rank = tonumber(info.ranksPurchased) or tonumber(info.currentRank) or 0
-          table.insert(nodes, { x = tonumber(info.posX), rank = rank })
+          table.insert(nodes, { x = tonumber(info.posX), y = tonumber(info.posY) or 0, rank = rank,
+            max = tonumber(info.maxRanks), spell = rank > 0 and talentSpell(configID, info) or nil })
         end
       end
     end
@@ -146,12 +159,19 @@ function CWC.ReadTraitPoints(wanted)
   local cut1, cut2 = gaps[1].at, gaps[2].at
   if cut1 > cut2 then cut1, cut2 = cut2, cut1 end
 
-  local points = { 0, 0, 0 }
+  local points, trees = { 0, 0, 0 }, { {}, {}, {} }
   for _, n in ipairs(nodes) do
     local tree = n.x < cut1 and 1 or (n.x < cut2 and 2 or 3)
     points[tree] = points[tree] + n.rank
+    if n.rank > 0 then table.insert(trees[tree], n) end
   end
-  return points, #nodes
+  for _, list in ipairs(trees) do
+    table.sort(list, function(a, b)
+      if math.abs(a.y - b.y) > 20 then return a.y < b.y end
+      return a.x < b.x
+    end)
+  end
+  return points, #nodes, trees
 end
 
 -- Points per tree from the classic calls, on clients that still have them.

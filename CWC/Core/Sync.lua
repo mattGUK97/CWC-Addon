@@ -81,6 +81,7 @@ local busy = { GUILD = false, WHISPER = false }
 local allowance, allowanceAt = GUILD_BURST, nil
 local lockedAt                            -- when the game last refused a message because of an instance
 local resendRecords = false               -- our own characters need sharing again once that ends
+local resendGear = false                  -- and so does our gear (Core\Armory.lua)
 local stats = { sent = 0, retried = 0, held = 0, dropped = 0 }
 
 -- Players we've just whispered addon messages to, and when. Used to recognise (and hide) the game's
@@ -140,6 +141,8 @@ local function onLocked()
     local kind = string.sub(job.msg, 1, 4)
     if RECORD[kind] then
       resendRecords = true
+    elseif kind == "GER|" then
+      resendRecords, resendGear = true, true
     elseif kind ~= "RLY|" then
       table.insert(keep, job)
     end
@@ -176,6 +179,10 @@ pump = function(kind)
         if not resendRecords then return end
         resendRecords = false
         if CWC.SendRecords then CWC.SendRecords() end
+        if resendGear and CWC.ShareGear then
+          resendGear = false
+          CWC.ShareGear()
+        end
         if not busy[kind] and #queues[kind] > 0 then
           busy[kind] = true
           pump(kind)
@@ -413,6 +420,7 @@ end
 function CWC.ClearRemote()
   CWC_Account.remote = {}
   if CWC.ClearRemoteRecipes then pcall(CWC.ClearRemoteRecipes) end
+  if CWC.ClearRemoteGear then pcall(CWC.ClearRemoteGear) end
   refreshUI("roster")
   CWC.Print("Received guild records cleared. Log in alongside your guild mates to receive them again.")
 end
@@ -559,7 +567,10 @@ local function applyRemoval(name, by, at)
   if existing and (existing.at or 0) >= at then return end
   CWC_Account.removed[name] = { by = by, at = at }
   if CWC_Account.remote then CWC_Account.remote[name] = nil end
-  if CWC_Account.recipes and not (CWC_Characters and CWC_Characters[name]) then CWC_Account.recipes[name] = nil end
+  if not (CWC_Characters and CWC_Characters[name]) then
+    if CWC_Account.recipes then CWC_Account.recipes[name] = nil end
+    if CWC.ForgetGear then CWC.ForgetGear(name) end
+  end
   refreshUI("roster")
 end
 
@@ -804,6 +815,8 @@ handle = function(msg, channel, from)
     storeAttune(msg, from)
   elseif string.sub(msg, 1, 4) == "RCP|" or string.sub(msg, 1, 4) == "RQR|" then
     if CWC.OnRecipeMessage then CWC.OnRecipeMessage(msg, from, channel) end
+  elseif string.find(msg, "^G%u%u|") then
+    if CWC.OnGearMessage then CWC.OnGearMessage(msg, from, channel) end
   elseif string.sub(msg, 1, 4) == "DEL|" then
     local p = split(msg, 3) -- DEL, name, by, at
     local name, by, at = p[2], p[3], tonumber(p[4])
@@ -943,6 +956,7 @@ function CWC.PurgeOutsiders()
     if not inOurGuild(rec) then
       CWC_Account.remote[name] = nil
       if CWC_Account.recipes then CWC_Account.recipes[name] = nil end
+      if CWC.ForgetGear then CWC.ForgetGear(name) end
       removed = removed + 1
     end
   end
@@ -992,6 +1006,7 @@ CWC.SyncSend = send
 CWC.SyncClean = clean
 CWC.IsGuildMateOnline = rosterOnline
 CWC.RequestGuildRoster = requestRoster
+CWC.WhenRankKnown = whenRankKnown
 CWC.SYNC_MAX_LEN = MAX_LEN
 
 -- Lets other files send this computer's characters to the guild (for example after a profession update).
