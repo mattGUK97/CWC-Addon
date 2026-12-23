@@ -25,6 +25,7 @@ end
 
 local function openText(raid)
   local o = raid.opens
+  if raid.needsKey then return "Needs a key", T.c.gold end
   if CWC.RaidOpen(raid) then return "Open now", GREEN end
   return "Opens " .. o[3] .. " " .. MONTHS[o[2]] .. " " .. o[1], T.c.gold
 end
@@ -117,20 +118,26 @@ local function pool(owner)
   return p
 end
 
--- Lays text out down the page: each line sits under the previous one and wraps to the full width.
+-- Lays text out down the page: each line sits under the previous one and wraps to the full width. Lines
+-- get a set width rather than being pinned to both sides of the panel: pinned text was cut off with "..."
+-- instead of wrapping. Anything other than text put in s.last must start at the panel's left edge.
 local function stacker(body, P)
-  local s = { last = nil }
+  local width = body.sf:GetWidth() or 0
+  if width < 60 then width = 200 end -- not drawn yet: laid out again once the real size is known
+  local s = { last = nil, width = width }
+  local lastText, lastIndent = nil, 0
   function s.Add(text, which, size, colour, gap, indent)
+    indent = indent or 0
     local fs = P.Get("text", which, size, colour)
+    fs:SetWidth(width - indent)
     fs:SetText(text)
     if s.last then
-      fs:SetPoint("TOP", s.last, "BOTTOM", 0, -(gap or 6))
+      local from = s.last == lastText and lastIndent or 0
+      fs:SetPoint("TOPLEFT", s.last, "BOTTOMLEFT", indent - from, -(gap or 6))
     else
-      fs:SetPoint("TOP", body.child, "TOP", 0, -(gap or 0))
+      fs:SetPoint("TOPLEFT", body.child, "TOPLEFT", indent, -(gap or 0))
     end
-    fs:SetPoint("LEFT", body.child, "LEFT", indent or 0, 0)
-    fs:SetPoint("RIGHT", body.child, "RIGHT", 0, 0)
-    s.last = fs
+    s.last, lastText, lastIndent = fs, fs, indent
     return fs
   end
   return s
@@ -173,6 +180,7 @@ local function makeRaidCard(parent, raid)
   c:SetScript("OnMouseUp", function()
     selected = raid.key
     CWC_Account.settings.raidSelected = raid.key
+    if raid.needsKey and CWC.RequestGuildRoster then CWC.RequestGuildRoster() end -- for who's online
     CWC.RefreshRaid()
   end)
   return c
@@ -199,6 +207,12 @@ end
 
 -- What this character's attunement looks like on a raid card and in the middle panel.
 local function attuneBadge(raid)
+  if raid.needsKey then
+    local key = CWC.OwnUbrsKey()
+    if key == 2 then return "You have it", GREEN end
+    if key == 1 then return "Not on you", AMBER end
+    return "No key yet", T.c.muted
+  end
   if not raid.attunement then return "No attunement", T.c.muted end
   local p = CWC.AttuneProgress(raid.attunement)
   if not p then return "Unknown", T.c.muted end
@@ -216,13 +230,15 @@ local function fillAbout(raid)
     local val = s.Add(v, "body", 13, T.c.cream, 3)
     return key, val
   end
-  row("Players", raid.size .. "-player raid", true)
+  row("Players", raid.needsKey and ("Up to " .. raid.size) or (raid.size .. "-player raid"), true)
   row("Bosses", tostring(raid.bosses))
-  row("Level", tostring(raid.level))
+  row("Level", raid.needsKey and (raid.level .. " to 60") or tostring(raid.level))
   local ot = openText(raid)
-  row("Opens", ot == "Open now" and "Open now (opened " .. raid.opens[3] .. " " .. MONTHS[raid.opens[2]] .. ")" or ot:gsub("^Opens ", ""))
+  if raid.opens then row("Opens", ot == "Open now" and "Open now (opened " .. raid.opens[3] .. " " .. MONTHS[raid.opens[2]] .. ")" or ot:gsub("^Opens ", "")) end
   row("Where", raid.location)
-  if raid.attunement then
+  if raid.needsKey then
+    row("Entry", "One person in the group needs the " .. CWC.UBRS_KEY.name .. " to open the door. Everyone else can walk in behind them.")
+  elseif raid.attunement then
     local chain = CWC.ATTUNEMENTS[raid.attunement]
     row("Entry", "Every raider needs the " .. chain.name .. " in their bags. It doesn't need to be equipped.")
   else
@@ -232,11 +248,72 @@ local function fillAbout(raid)
   body.Finish(s.last)
 end
 
+-- UBRS: whether you have the key, and how to get it if you don't.
+local function fillMyKey(s)
+  local info, key = CWC.UBRS_KEY, CWC.OwnUbrsKey()
+  if key == 2 then
+    s.Add("You have the key", "heading", 16, GREEN)
+    s.Add("Your " .. info.name .. " is on you, so you can open the door for your group.", "body", 13, T.c.cream, 8)
+    return
+  elseif key == 1 then
+    s.Add("Your key isn't on you", "heading", 16, AMBER)
+    s.Add("You've earned the " .. info.name .. ", but it isn't in your bags. Check your bank before the run.", "body", 13, T.c.cream, 8)
+    return
+  end
+  s.Add("You don't have the key", "heading", 16, T.c.cream)
+  s.Add("You can still go. Only one person in the group needs it, and the list on the right shows who to ask.", "body", 13, T.c.cream, 8)
+  s.Add("HOW TO GET YOUR OWN", "bold", 10, T.c.gold, 22)
+  s.Add("Level " .. info.startLevel .. " or higher.", "body", 12, T.c.muted, 6)
+  for i, step in ipairs(info.steps) do
+    s.Add(i .. ". " .. step, "body", 13, T.c.cream, 10)
+  end
+end
+
+-- UBRS: everyone in the guild with the key, people who are online first.
+local function fillKeyHolders(P, body, s)
+  local list, online, checked = {}, 0, 0
+  for _, rec in ipairs(CWC.AllRecords()) do
+    local key = CWC.UbrsKey(rec)
+    if key then checked = checked + 1 end
+    if key and key > 0 then
+      local on = rec.name == CWC.PlayerName() or CWC.IsGuildMateOnline(rec.name) == true
+      if on then online = online + 1 end
+      table.insert(list, { rec = rec, key = key, on = on })
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.on ~= b.on then return a.on end
+    if a.key ~= b.key then return a.key > b.key end
+    return (a.rec.name or "") < (b.rec.name or "")
+  end)
+  ui.guildTitle:SetText("WHO HAS THE KEY")
+  s.Add(#list .. (#list == 1 and " key holder" or " key holders") .. "  ·  " .. online .. " online", "bold", 13, T.c.cream)
+  s.Add("Shows guild mates on CWC 0.9.17 or newer, once they log in. " .. checked .. " checked so far.", "body", 12, T.c.muted, 4)
+  for i, e in ipairs(list) do
+    local name = s.Add(e.rec.name, "bold", 13, nil, i == 1 and 14 or 8)
+    name:SetTextColor(T.ClassColour(e.rec.classFile))
+    name:SetWidth(s.width - 74)
+    local st = P.Get("text", "bold", 12, e.on and GREEN or T.c.muted)
+    st:SetJustifyH("RIGHT")
+    st:SetPoint("TOPLEFT", name, "TOPRIGHT", 4, 0)
+    st:SetWidth(70)
+    st:SetText(e.on and "Online" or "Offline")
+    if e.key == 1 then s.Add("Not on them, probably in the bank", "body", 12, AMBER, 2) end
+  end
+  if #list == 0 then s.Add("Nobody yet.", "body", 13, T.c.muted, 14) end
+end
+
 local function fillMine(raid)
   local P, body = ui.minePool, ui.mineBody
   P.Reset()
   local s = stacker(body, P)
   local level = UnitLevel("player") or 0
+
+  if raid.needsKey then
+    fillMyKey(s)
+    body.Finish(s.last)
+    return
+  end
 
   if not raid.attunement then
     s.Add("No attunement needed", "heading", 16, GREEN)
@@ -380,11 +457,10 @@ local function fillGuild(raid)
       local done = e.n >= total
       local name = s.Add(e.rec.name, "bold", 13, nil, i == 1 and 14 or 8)
       name:SetTextColor(T.ClassColour(e.rec.classFile))
-      name:SetPoint("RIGHT", body.child, "RIGHT", -96, 0)
+      name:SetWidth(s.width - 96)
       local st = P.Get("text", "bold", 12, done and GREEN or AMBER)
       st:SetJustifyH("RIGHT")
-      st:SetPoint("TOP", name, "TOP", 0, 0)
-      st:SetPoint("RIGHT", body.child, "RIGHT", 0, 0)
+      st:SetPoint("TOPLEFT", name, "TOPRIGHT", 4, 0)
       st:SetWidth(92)
       st:SetText(done and "Attuned" or (e.n .. " of " .. total))
     end
@@ -418,7 +494,7 @@ function CWC.RefreshRaid()
     local at, ac = attuneBadge(c.raid)
     sizedBadge(c.attune, string.upper(at), ac)
   end
-  ui.mineTitle:SetText(raid.attunement and "YOUR ATTUNEMENT" or "CAN YOU JOIN?")
+  ui.mineTitle:SetText(raid.needsKey and "YOUR KEY" or raid.attunement and "YOUR ATTUNEMENT" or "CAN YOU JOIN?")
   fillAbout(raid)
   fillMine(raid)
   fillGuild(raid)
@@ -433,12 +509,12 @@ function CWC.BuildRaidPage(page)
   d:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -6)
   d:SetPoint("RIGHT", page, "RIGHT", 0, 0)
   d:SetWordWrap(true)
-  d:SetText("The WoW: Forever raids, how many players each needs, and whether you can get in. Sign-ups, roles and raid nights are on the guild Discord.")
+  d:SetText("The WoW: Forever raids, whether you can get in, and who in the guild can open Upper Blackrock Spire. Sign-ups, roles and raid nights are on the guild Discord.")
 
   ui.row = CreateFrame("Frame", nil, page)
   ui.row:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -14)
   ui.row:SetPoint("RIGHT", page, "RIGHT", 0, 0)
-  ui.row:SetHeight(104)
+  ui.row:SetHeight(126)
   for i, raid in ipairs(CWC.RAIDS) do ui.cards[i] = makeRaidCard(ui.row, raid) end
 
   ui.detail = CreateFrame("Frame", nil, page)
@@ -448,7 +524,7 @@ function CWC.BuildRaidPage(page)
   ui.about = T.Card(ui.detail)
   ui.about:SetPoint("TOPLEFT")
   ui.about:SetPoint("BOTTOMLEFT")
-  cardTitle(ui.about, "About this raid")
+  cardTitle(ui.about, "About")
   ui.aboutBody = scrollBody(ui.about, -46)
   ui.aboutPool = pool(ui.aboutBody.child)
 
@@ -482,6 +558,7 @@ function CWC.BuildRaidPage(page)
   ui.detail:SetScript("OnSizeChanged", layoutCards)
   page:SetScript("OnShow", function()
     layoutCards()
+    if CWC.RequestGuildRoster then CWC.RequestGuildRoster() end
     CWC.RefreshRaid()
     -- Sizes are only known once the page has been drawn, so the layout runs again a moment later.
     C_Timer.After(0.05, function()
@@ -490,3 +567,14 @@ function CWC.BuildRaidPage(page)
     end)
   end)
 end
+
+-- Keeps "Online" and "Offline" next to key holders right while the UBRS card is open.
+local rosterQueued = false
+CWC.On("GUILD_ROSTER_UPDATE", function()
+  if rosterQueued or selected ~= "ubrs" or not ui.page or not ui.page:IsVisible() then return end
+  rosterQueued = true
+  C_Timer.After(0.5, function()
+    rosterQueued = false
+    CWC.RefreshRaid()
+  end)
+end)

@@ -67,8 +67,21 @@ local function encodeRequest(key, item)
   return head .. string.sub(clean(item.reason), 1, math.max(0, room))
 end
 
--- Outgoing messages are sent one at a time, so the game does not throttle or drop them.
-local queue, busy = {}, false
+-- Outgoing messages wait in two queues, one for the guild channel and one for whispers.
+-- The game allows a burst of 10 guild messages per addon, then one a second. Anything faster is refused,
+-- so guild messages are paced to fit and every send is checked: a refused message is sent again.
+-- Whispers aren't limited that way (outside instances), so a catch-up isn't held up by guild messages.
+local GUILD_BURST, GUILD_REFILL = 9, 1.1  -- kept just inside the game's 10 and 1 second
+local WHISPER_GAP = 0.3
+local MAX_TRIES = 40
+local LOCK_RETRY = 20                     -- seconds between tries while the game blocks addon messages
+
+local queues = { GUILD = {}, WHISPER = {} }
+local busy = { GUILD = false, WHISPER = false }
+local allowance, allowanceAt = GUILD_BURST, nil
+local lockedAt                            -- when the game last refused a message because of an instance
+local resendRecords = false               -- our own characters need sharing again once that ends
+local stats = { sent = 0, retried = 0, held = 0, dropped = 0 }
 
 -- Players we've just whispered addon messages to, and when. Used to recognise (and hide) the game's
 -- "No player named X is currently playing" replies about them.
@@ -77,8 +90,9 @@ local whispered = {}
 -- Drops everything still queued for one player (they've logged off).
 local function dropTarget(target)
   local key = string.lower(target or "")
+  local queue = queues.WHISPER
   for i = #queue, 1, -1 do
-    if queue[i].target and string.lower(queue[i].target) == key then table.remove(queue, i) end
+    if string.lower(queue[i].target) == key then table.remove(queue, i) end
   end
 end
 
@@ -96,41 +110,149 @@ local function rosterOnline(name)
   return nil
 end
 
-local function pump()
-  local job = table.remove(queue, 1)
-  if not job then
-    busy = false
-    return
-  end
-  busy = true
-  local st = CWC.GuildState and CWC.GuildState() or "member"
-  if st == "checking" then
-    table.insert(queue, 1, job)
-    C_Timer.After(2, pump)
-    return
-  elseif st == "outsider" then
-    queue = {}
-    busy = false
-    return
-  end
-  if job.target then
-    if rosterOnline(job.target) == false then
-      -- They've logged off: don't send them anything else.
-      dropTarget(job.target)
-      C_Timer.After(0, pump)
-      return
+-- What the game did with a message: "sent", "wait" (too fast), "locked" (blocked in an instance),
+-- "offline" (nobody there) or "failed" (never going to work, so it isn't tried again).
+local RESULT = (Enum and Enum.SendAddonMessageResult) or {}
+local function outcome(ok, r)
+  if not ok then return "failed" end
+  if r == nil or r == true or r == (RESULT.Success or 0) then return "sent" end
+  if r == false or r == (RESULT.AddonMessageThrottle or 3) or r == (RESULT.ChannelThrottle or 8) then return "wait" end
+  if r == (RESULT.AddOnMessageLockdown or 11) then return "locked" end
+  if r == (RESULT.TargetOffline or 12) then return "offline" end
+  return "failed"
+end
+
+local function isLocked()
+  return lockedAt ~= nil and GetTime() - lockedAt < LOCK_RETRY + 5
+end
+
+local RECORD = { ["CH3|"] = true, ["PRF|"] = true, ["ATN|"] = true }
+
+-- The game is blocking addon messages (a dungeon or raid). Requests and officer actions are kept and
+-- sent afterwards. Catch-ups for other players are dropped, because whoever is outside handles those,
+-- and our own characters are sent afresh later rather than as they were when the block began.
+local function onLocked()
+  lockedAt = GetTime()
+  stats.dropped = stats.dropped + #queues.WHISPER
+  queues.WHISPER = {}
+  local keep = {}
+  for _, job in ipairs(queues.GUILD) do
+    local kind = string.sub(job.msg, 1, 4)
+    if RECORD[kind] then
+      resendRecords = true
+    elseif kind ~= "RLY|" then
+      table.insert(keep, job)
     end
-    whispered[string.lower(job.target)] = GetTime()
-    sendFn(PREFIX, job.msg, "WHISPER", job.target)
-  elseif IsInGuild() then
-    sendFn(PREFIX, job.msg, "GUILD")
   end
-  C_Timer.After(0.3, pump)
+  queues.GUILD = keep
+end
+
+local pump
+
+local function pumpLater(kind, delay)
+  C_Timer.After(delay, function() pump(kind) end)
+end
+
+-- Seconds until the next guild message may go (0 means now).
+local function guildWait()
+  local now = GetTime()
+  if allowanceAt then
+    allowance = math.min(GUILD_BURST, allowance + (now - allowanceAt) / GUILD_REFILL)
+  end
+  allowanceAt = now
+  if allowance >= 1 then return 0 end
+  return (1 - allowance) * GUILD_REFILL + 0.05
+end
+
+pump = function(kind)
+  local queue = queues[kind]
+  if #queue == 0 then
+    busy[kind] = false
+    -- Nothing left that would notice an instance block ending, so our characters are what's tried.
+    if kind == "GUILD" and resendRecords then
+      busy[kind] = true
+      C_Timer.After(isLocked() and LOCK_RETRY or 1, function()
+        busy[kind] = false
+        if not resendRecords then return end
+        resendRecords = false
+        if CWC.SendRecords then CWC.SendRecords() end
+        if not busy[kind] and #queues[kind] > 0 then
+          busy[kind] = true
+          pump(kind)
+        end
+      end)
+    end
+    return
+  end
+  busy[kind] = true
+  local st = CWC.GuildState and CWC.GuildState() or "member"
+  if st == "checking" then return pumpLater(kind, 2) end
+  if st == "outsider" or not IsInGuild() then
+    queues[kind] = {}
+    busy[kind] = false
+    return
+  end
+
+  if kind == "GUILD" then
+    local wait = guildWait()
+    if wait > 0 then return pumpLater(kind, wait) end
+  end
+
+  local job = queue[1]
+  if job.target and rosterOnline(job.target) == false then
+    -- They've logged off: don't send them anything else.
+    dropTarget(job.target)
+    return pumpLater(kind, 0)
+  end
+  if job.target then whispered[string.lower(job.target)] = GetTime() end
+
+  local result = outcome(pcall(sendFn, PREFIX, job.msg, kind, job.target))
+  if result == "locked" then
+    stats.held = stats.held + 1
+    onLocked()
+    return pumpLater(kind, #queues[kind] > 0 and LOCK_RETRY or 0)
+  end
+  lockedAt = nil
+  if result == "wait" then
+    job.tries = (job.tries or 0) + 1
+    stats.retried = stats.retried + 1
+    if kind == "GUILD" then allowance = 0 end
+    if job.tries < MAX_TRIES then return pumpLater(kind, math.min(5, 1 + job.tries * 0.5)) end
+  end
+  if result == "offline" then
+    dropTarget(job.target)
+  else
+    table.remove(queue, 1)
+  end
+  if result == "sent" then
+    stats.sent = stats.sent + 1
+    if kind == "GUILD" then allowance = allowance - 1 end
+  else
+    stats.dropped = stats.dropped + 1
+  end
+  pumpLater(kind, kind == "GUILD" and 0.1 or WHISPER_GAP)
 end
 
 local function send(msg, target)
+  local kind = target and "WHISPER" or "GUILD"
+  local queue = queues[kind]
+  -- The same message already waiting doesn't need sending twice.
+  for _, job in ipairs(queue) do
+    if job.msg == msg and job.target == target then return end
+  end
   table.insert(queue, { msg = msg, target = target })
-  if not busy then pump() end
+  if not busy[kind] then pump(kind) end
+end
+
+-- /cwc sync: how guild sharing is doing, for tracking down problems.
+function CWC.PrintSyncStatus()
+  CWC.Print(string.format("Guild sharing: %d sent, %d sent again after a refusal, %d waiting, %d not sent.",
+    stats.sent, stats.retried, #queues.GUILD + #queues.WHISPER, stats.dropped))
+  if isLocked() then
+    CWC.Print("The game is blocking addon messages where you are. CWC will share your updates when you leave.")
+  elseif stats.held > 0 then
+    CWC.Print("The game blocked addon messages earlier this session (this happens in dungeons and raids).")
+  end
 end
 
 -- The game answers a whisper to someone offline with "No player named X is currently playing". When
@@ -376,7 +498,8 @@ local function profMsg(rec)
   return string.sub("PRF|" .. clean(rec.name) .. "|" .. table.concat(parts, ","), 1, MAX_LEN)
 end
 
--- Attunement progress (from 0.9.7): "ATN|name|onyxia:16". Older copies ignore it.
+-- Attunement progress (from 0.9.7) and the UBRS key (from 0.9.17): "ATN|name|onyxia:16,ubrs:2".
+-- Copies from 0.9.7 to 0.9.16 store and pass on the key without showing it.
 local function attuneMsg(rec)
   if type(rec.attune) ~= "table" then return nil end
   local parts = {}
@@ -595,6 +718,7 @@ local function storeAttune(msg, from)
   end
   rec.attune = list
   if CWC.RefreshRaid then CWC.RefreshRaid() end
+  if CWC.RefreshRoster then pcall(CWC.RefreshRoster) end -- the roster shows who has the UBRS key
 end
 
 -- Catch-up state. relayClaims: newcomer -> when someone started catching them up. helloSentAt: when
@@ -711,6 +835,7 @@ handle = function(msg, channel, from)
       -- One member catches the newcomer up on everything else: the lists, removals and other guild
       -- mates' characters. The first to start says so on the guild channel, and the rest stand down.
       C_Timer.After(2 + math.random() * 6, function()
+        if isLocked() then return end -- in an instance: someone outside will do it
         local claimed = relayClaims[from]
         if claimed and GetTime() - claimed < 60 then return end
         relayClaims[from] = GetTime()
@@ -865,6 +990,8 @@ end
 -- one player when target is given). Used by Core\Recipes.lua.
 CWC.SyncSend = send
 CWC.SyncClean = clean
+CWC.IsGuildMateOnline = rosterOnline
+CWC.RequestGuildRoster = requestRoster
 CWC.SYNC_MAX_LEN = MAX_LEN
 
 -- Lets other files send this computer's characters to the guild (for example after a profession update).

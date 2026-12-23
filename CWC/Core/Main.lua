@@ -144,6 +144,17 @@ SlashCmdList["CWC"] = function(msg)
     CWC.MinimapReset()
   elseif msg == "whatsnew" or msg == "news" then
     CWC.ShowWhatsNew()
+  elseif msg == "sync" then
+    CWC.PrintSyncStatus()
+  elseif msg == "keytest" then
+    CWC.keyPreview = not CWC.keyPreview
+    CWC.RefreshRoster()
+    if CWC.RefreshRaid then CWC.RefreshRaid() end
+    CWC.Print(CWC.keyPreview
+      and "UBRS key preview on. This character shows the key and your other characters show the faded one. Only you can see this. Type /cwc keytest again to turn it off."
+      or "UBRS key preview off.")
+  elseif msg == "armorytest" then
+    CWC.ShowArmoryTest()
   elseif msg == "versions" then
     CWC.PrintGuildVersions()
   elseif msg == "update" then

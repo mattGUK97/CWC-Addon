@@ -32,6 +32,31 @@ CWC.RAIDS = {
     location = "Beneath Mount Hyjal. Entrances from Mount Hyjal, Winterspring and Blackmaw Hold",
     about = "Illidan's old prison beneath Kalimdor, with several ways in.",
   },
+  {
+    -- Not a raid with a lockout of its own, but the guild needs to know who can open its door.
+    key = "ubrs",
+    name = "Upper Blackrock Spire",
+    icon = "Interface\\Icons\\INV_Misc_Key_03",
+    size = 10, bosses = 7, level = 58,
+    location = "Blackrock Mountain, through the locked door on the left inside Blackrock Spire",
+    about = "The upper half of Blackrock Spire. General Drakkisath at the end is also the last kill for the Onyxia attunement.",
+    needsKey = true,
+  },
+}
+
+-- The key to Upper Blackrock Spire: a ring that opens the door for the whole group.
+CWC.UBRS_KEY = {
+  item = 12344,
+  quest = 4743,
+  name = "Seal of Ascension",
+  startLevel = 57,
+  steps = {
+    "Get an Unadorned Seal of Ascension, a random drop in Lower Blackrock Spire.",
+    "Collect three gemstones from Lower Blackrock Spire bosses: Spirestone from Highlord Omokk, Smolderthorn from War Master Voone and Bloodaxe from Overlord Wyrmthalak.",
+    "Take the seal and all three gemstones to Vaelan in Lower Blackrock Spire.",
+    "Fight Emberstrife in the Wyrmbog, southern Dustwallow Marsh. At about 10% health, stop attacking, place the Unforged Seal and use the Orb of Draconic Energy to make him breathe fire on it.",
+    "Take the Forged Seal back to Vaelan for the Seal of Ascension.",
+  },
 }
 
 -- Alliance attunement chains. Each step is one quest, in order.
@@ -106,6 +131,27 @@ local function hasItem(id)
   return ok and (tonumber(n) or 0) > 0
 end
 
+-- This character's UBRS key: 2 = on them (bags or worn), 1 = earned but not on them (so in the bank),
+-- 0 = doesn't have it.
+function CWC.OwnUbrsKey()
+  local key = CWC.UBRS_KEY
+  local ok, n = pcall(function()
+    if C_Item and C_Item.GetItemCount then return C_Item.GetItemCount(key.item, false) end
+    return GetItemCount(key.item, false)
+  end)
+  if ok and (tonumber(n) or 0) > 0 then return 2 end
+  if hasItem(key.item) or questDone(key.quest) then return 1 end
+  return 0
+end
+
+-- The same for anyone on the roster. nil when they haven't logged in with 0.9.17 or newer yet.
+function CWC.UbrsKey(rec)
+  if CWC.keyPreview and rec and CWC_Characters and CWC_Characters[rec.name or ""] then
+    return rec.name == CWC.PlayerName() and 2 or 1 -- /cwc keytest: on this screen only, never shared
+  end
+  return rec and type(rec.attune) == "table" and tonumber(rec.attune.ubrs) or nil
+end
+
 -- Where this character is in an attunement chain.
 -- Returns { done = steps finished, total, attuned, current = the step to do next, inLog }.
 function CWC.AttuneProgress(key)
@@ -152,8 +198,14 @@ function CWC.UpdateOwnAttunement()
       changed = true
     end
   end
+  local ubrs = CWC.OwnUbrsKey()
+  if rec.attune.ubrs ~= ubrs then
+    rec.attune.ubrs = ubrs
+    changed = true
+  end
   if changed then
     rec.lastScanned = time()
+    if CWC.RefreshRoster then pcall(CWC.RefreshRoster) end
     if CWC.RefreshRaid then CWC.RefreshRaid() end
     if not sendPending and CWC.SendOwnRecords then
       sendPending = true

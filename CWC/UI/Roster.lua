@@ -15,7 +15,7 @@ local MIN_LIST_W = 400
 -- player chooses which columns show and how wide they are (Columns button, or drag a heading's edge);
 -- that is saved on their own computer only and never shared with the guild.
 local COLUMN_DEFS = {
-  { key = "name", label = "Character", w = 200, min = 130, fixed = true },
+  { key = "name", label = "Character", w = 210, min = 150, fixed = true },
   { key = "prof", label = "Professions", w = 128, min = 56 },
   { key = "race", label = "Race", w = 122, min = 80 },
   { key = "level", label = "Lvl", w = 44, min = 36 },
@@ -56,6 +56,8 @@ local headerRule
 local headers, rows = {}, {}
 local sortKey, sortDir = "name", 1
 local query = ""
+local keyOnly = false            -- the "UBRS key" button: only show characters that have the key
+local KEY_ICON = "Interface\\Icons\\INV_Misc_Key_03"
 local selectedName
 local listW = 560
 
@@ -119,7 +121,7 @@ end
 local function visibleList()
   local list = {}
   for _, rec in ipairs(CWC.AllRecords()) do
-    if matches(rec, query) then table.insert(list, rec) end
+    if matches(rec, query) and (not keyOnly or (CWC.UbrsKey(rec) or 0) > 0) then table.insert(list, rec) end
   end
   table.sort(list, function(a, b)
     local va, vb = sortValue(a, sortKey), sortValue(b, sortKey)
@@ -176,6 +178,12 @@ local function showTooltip(row)
   end
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine("Status: " .. statusText(rec), 0.7, 0.7, 0.7)
+  local key = CWC.UbrsKey(rec) or 0
+  if key == 2 then
+    GameTooltip:AddLine("Has the UBRS key", 0.5, 0.85, 0.5)
+  elseif key == 1 then
+    GameTooltip:AddLine("Has the UBRS key, but not on them (probably in the bank)", 1, 0.72, 0.3)
+  end
   GameTooltip:Show()
 end
 
@@ -222,6 +230,7 @@ end
 local function positionRow(r)
   place(r.classIcon, "name", 12)
   place(r.name, "name", 48)
+  place(r.key, "name", colByKey.name.w - 30)
   for i, pf in ipairs(r.profs) do place(pf, "prof", 8 + (i - 1) * 24) end
   place(r.raceIcon, "race", 10)
   place(r.race, "race", 34)
@@ -251,6 +260,13 @@ local function makeRow()
   r.name = T.Text(r, "bold", 13)
   r.name:SetWordWrap(true)
   if r.name.SetMaxLines then r.name:SetMaxLines(2) end
+
+  -- A small key at the end of the name for anyone who can open Upper Blackrock Spire.
+  r.key = r:CreateTexture(nil, "ARTWORK")
+  r.key:SetSize(18, 18)
+  r.key:SetTexture(KEY_ICON)
+  r.key:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  r.key:Hide()
 
   -- Profession icons only, so the roster shows who has what at a glance. Up to five fit.
   r.profs = {}
@@ -332,7 +348,10 @@ local function fillRow(r, rec, index)
   local c = colByKey
   setIcon(r.classIcon, T.ClassIcon(rec.classFile))
   r.name:SetTextColor(T.ClassColour(rec.classFile))
-  r.name:SetWidth(c.name.w - 58)
+  local key = CWC.UbrsKey(rec) or 0
+  r.key:SetShown(key > 0)
+  r.key:SetAlpha(key == 2 and 1 or 0.4) -- faded: they have it, but not on them
+  r.name:SetWidth(c.name.w - (key > 0 and 84 or 58))
   r.name:SetText(rec.name or "?")
 
   local profs = profList(rec)
@@ -880,6 +899,41 @@ function CWC.BuildRosterPage(parent)
   columnsBtn:SetPoint("RIGHT", rescan, "LEFT", -8, 0)
   page.columnsBtn = columnsBtn
 
+  -- Shows only the characters that can open Upper Blackrock Spire. Click again for everyone.
+  local keyBtn = T.Button(page, "UBRS key", 104)
+  keyBtn:SetPoint("RIGHT", columnsBtn, "LEFT", -8, 0)
+  keyBtn.icon = keyBtn:CreateTexture(nil, "ARTWORK")
+  keyBtn.icon:SetSize(16, 16)
+  keyBtn.icon:SetPoint("LEFT", 9, 0)
+  keyBtn.icon:SetTexture(KEY_ICON)
+  keyBtn.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  keyBtn.text:ClearAllPoints()
+  keyBtn.text:SetPoint("LEFT", keyBtn.icon, "RIGHT", 7, 0)
+  local function paint(hover)
+    local line = (keyOnly or hover) and T.c.gold or T.c.line
+    keyBtn:SetBackdropBorderColor(line[1], line[2], line[3], 1)
+    local col = keyOnly and T.c.gold or T.c.cream
+    keyBtn.text:SetTextColor(col[1], col[2], col[3], 1)
+  end
+  keyBtn:SetScript("OnClick", function()
+    keyOnly = not keyOnly
+    paint(true)
+    scroll:SetVerticalScroll(0)
+    CWC.RefreshRoster()
+  end)
+  keyBtn:SetScript("OnEnter", function(self)
+    paint(true)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(keyOnly and "Show everyone" or "Show who has the UBRS key")
+    GameTooltip:AddLine("A faded key means it isn't on them, so it's probably in the bank.", 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  keyBtn:SetScript("OnLeave", function()
+    paint(false)
+    GameTooltip:Hide()
+  end)
+  page.keyBtn = keyBtn
+
   card = buildCard(page)
 
   buildHeaders()
@@ -902,6 +956,8 @@ function CWC.BuildRosterPage(parent)
   emptyText = T.Text(page, "body", 14, T.c.muted)
   emptyText:SetPoint("TOP", scroll, "TOP", 0, -40)
   emptyText:SetJustifyH("CENTER")
+  emptyText:SetWidth(MIN_LIST_W - 20)
+  emptyText:SetWordWrap(true)
   emptyText:Hide()
 end
 
@@ -922,11 +978,13 @@ function CWC.RefreshRoster()
   local total = 0
   for _ in ipairs(CWC.AllRecords()) do total = total + 1 end
   local note = ""
-  if naturalW > listW then note = "   ·   Some columns don't fit: use Columns to hide or narrow them" end
+  if naturalW > listW then note = "   ·   Some columns are cut off: see Columns" end
   countText:SetText(#list .. " of " .. total .. " characters" .. note)
   emptyText:SetShown(#list == 0)
   if total == 0 then
     emptyText:SetText("Log in on a character to scan it.")
+  elseif keyOnly and query == "" then
+    emptyText:SetText("Nobody with the UBRS key yet. Guild mates appear once they've logged in with CWC 0.9.17 or newer.")
   else
     emptyText:SetText("No characters match your search.")
   end

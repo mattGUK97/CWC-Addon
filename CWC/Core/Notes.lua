@@ -5,6 +5,35 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.9.17",
+    intro = "See who can open UBRS without asking in chat, and guild sharing that doesn't lose things along the way.",
+    sections = {
+      {
+        title = "New: who has the UBRS key",
+        items = {
+          { text = "CWC now knows who has the Seal of Ascension, the ring that opens Upper Blackrock Spire.", sub = {
+            "On the Roster, a small key next to a name means they have it. If it's faded, it isn't on them, so it's probably in the bank.",
+            "Click UBRS key at the top of the Roster to see only key holders.",
+            "Raids has a new Upper Blackrock Spire card. It lists every key holder with whoever's online at the top, and shows how to get your own.",
+          } },
+          "Guild mates show up once they've updated to 0.9.17 and logged in on that character.",
+        },
+      },
+      {
+        title = "Fixes",
+        items = {
+          { text = "Guild sharing is more reliable.", sub = {
+            "CWC could send messages faster than the game allows, and the game quietly threw some away. Long recipe lists and accounts with lots of alts were the most likely to lose something.",
+            "CWC now keeps to the game's limit and sends anything that was refused again.",
+            "The game can block addon messages in dungeons and raids. CWC now waits and shares your updates afterwards.",
+          } },
+          "Long lines on the Raids page now wrap instead of ending in \"...\".",
+          "New: /cwc sync shows how sharing is going, to help with any problems.",
+        },
+      },
+    },
+  },
+  {
     version = "0.9.16",
     intro = "Roles on the Statistics page now work, and new recruits get a smoother start.",
     sections = {

@@ -278,6 +278,7 @@ function CWC.OnRecipeMessage(msg, from, channel)
   if not buf.parts[part] then
     buf.parts[part] = p[6] or ""
     buf.got = buf.got + 1
+    buf.started = GetTime() -- long lists are paced, so the wait is counted from the latest part
   end
   if buf.got < buf.total then return end
   partial[key] = nil
@@ -302,7 +303,7 @@ function CWC.RequestRecipes(name, prof)
   CWC.SyncSend("RQR|" .. CWC.SyncClean(name) .. "|" .. CWC.SyncClean(prof))
 end
 
--- Lists that never finish arriving are dropped after a minute.
+-- Lists that stop arriving are dropped a minute after their last part.
 C_Timer.NewTicker(60, function()
   for key, buf in pairs(partial) do
     if GetTime() - buf.started > 60 then partial[key] = nil end

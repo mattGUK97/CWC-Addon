@@ -94,11 +94,13 @@ end
 -- WoW: Forever has no classic talent calls (GetTalentTabInfo and the rest are gone). Its three classic
 -- trees are stored as one tree in the newer traits system, laid out side by side, so each talent is put
 -- in the left, middle or right tree by its position, and the points in each are added up.
--- Returns the points per tree (left to right) and how many talents were read, or nil.
-function CWC.ReadTraitPoints()
+-- Returns the points per tree (left to right) and how many talents were read, or nil. Reads the talents
+-- in use unless it's given another set's ID.
+function CWC.ReadTraitPoints(wanted)
   if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetConfigInfo
     and C_Traits.GetTreeNodes and C_Traits.GetNodeInfo) then return nil end
-  local ok, configID = pcall(C_ClassTalents.GetActiveConfigID)
+  local ok, configID = true, wanted
+  if not wanted then ok, configID = pcall(C_ClassTalents.GetActiveConfigID) end
   if not ok or not configID then return nil end
   local okC, config = pcall(C_Traits.GetConfigInfo, configID)
   if not okC or type(config) ~= "table" or type(config.treeIDs) ~= "table" then return nil end
