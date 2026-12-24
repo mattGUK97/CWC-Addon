@@ -1,0 +1,259 @@
+{
+ "team": [
+  {
+   "slug": "shift-onthefloor",
+   "name": "Shift Onthefloor",
+   "class": "Druid",
+   "level": 60,
+   "specs": [
+    "Restoration",
+    "Feral"
+   ],
+   "role": "healer"
+  },
+  {
+   "slug": "hello-there",
+   "name": "Hello There",
+   "class": "Hunter",
+   "level": 60,
+   "specs": [
+    "Survival",
+    "Beast Mastery"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "vilsen-iskogen",
+   "name": "Vilsen Iskogen",
+   "class": "Hunter",
+   "level": 60,
+   "specs": [
+    "Beast Mastery",
+    "Marksmanship"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "voodoo-ggwp",
+   "name": "Voodoo Ggwp",
+   "class": "Hunter",
+   "level": 60,
+   "specs": [
+    "Beast Mastery",
+    "Marksmanship"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "kaspe-magus",
+   "name": "Kaspe Magus",
+   "class": "Mage",
+   "level": 60,
+   "specs": [
+    "Frost",
+    "Arcane"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "simme-wille",
+   "name": "Simme Wille",
+   "class": "Mage",
+   "level": 60,
+   "specs": [
+    "Arcane",
+    "Frost"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "holy-services",
+   "name": "Holy Services",
+   "class": "Paladin",
+   "level": 60,
+   "specs": [
+    "Protection",
+    "Retribution"
+   ],
+   "role": "tank"
+  },
+  {
+   "slug": "kneza-croman",
+   "name": "Kneza Croman",
+   "class": "Paladin",
+   "level": 60,
+   "specs": [
+    "Holy"
+   ],
+   "role": "healer"
+  },
+  {
+   "slug": "overkilling-regardless",
+   "name": "Overkilling Regardless",
+   "class": "Paladin",
+   "level": 60,
+   "specs": [
+    "Protection",
+    "Retribution"
+   ],
+   "role": "tank"
+  },
+  {
+   "slug": "coaxo-korttids",
+   "name": "Coaxo Korttids",
+   "class": "Priest",
+   "level": 60,
+   "specs": [
+    "Holy",
+    "Discipline"
+   ],
+   "role": "healer"
+  },
+  {
+   "slug": "love-healing",
+   "name": "Love Healing",
+   "class": "Priest",
+   "level": 60,
+   "specs": [
+    "Holy"
+   ],
+   "role": "healer"
+  },
+  {
+   "slug": "shinstah-knz",
+   "name": "Shinstah Knz",
+   "class": "Priest",
+   "level": 60,
+   "specs": [
+    "Shadow",
+    "Discipline"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "benjiyag-forever",
+   "name": "Benjiyag Forever",
+   "class": "Rogue",
+   "level": 60,
+   "specs": [
+    "Subtlety"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "dunder-daffodil",
+   "name": "Dunder Daffodil",
+   "class": "Shaman",
+   "level": 60,
+   "specs": [
+    "Enhancement"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "eggbert-scrambollo",
+   "name": "Eggbert Scrambollo",
+   "class": "Shaman",
+   "level": 60,
+   "specs": [
+    "Enhancement"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "bamsus-sussy",
+   "name": "Bamsus Sussy",
+   "class": "Warlock",
+   "level": 60,
+   "specs": [
+    "Affliction",
+    "Demonology"
+   ],
+   "role": "dps"
+  },
+  {
+   "slug": "moist-bread",
+   "name": "Moist Bread",
+   "class": "Warrior",
+   "level": 60,
+   "specs": [
+    "Protection",
+    "Fury"
+   ],
+   "role": "tank"
+  }
+ ],
+ "wanted": [
+  {
+   "class": "Druid",
+   "spec": "Feral",
+   "role": "tank"
+  },
+  {
+   "class": "Druid",
+   "spec": "Balance",
+   "role": "dps"
+  },
+  {
+   "class": "Warrior",
+   "spec": "Fury",
+   "role": "dps"
+  },
+  {
+   "class": "Shaman",
+   "spec": "Elemental",
+   "role": "dps"
+  },
+  {
+   "class": "Warlock",
+   "role": "dps"
+  },
+  {
+   "class": "Paladin",
+   "spec": "Retribution",
+   "role": "dps"
+  }
+ ],
+ "progress": [
+  {
+   "raid": "The Barrow Deeps",
+   "size": 10,
+   "bosses": 8,
+   "killed": [
+    "Chillhowl"
+   ]
+  },
+  {
+   "raid": "Hyjal Summit",
+   "size": 20,
+   "bosses": 13,
+   "killed": []
+  },
+  {
+   "raid": "Onyxia's Lair",
+   "size": 40,
+   "bosses": 1,
+   "killed": [],
+   "note": "Waiting until we have the numbers."
+  }
+ ],
+ "seen": {
+  "coaxo-korttids": "2000-01-01",
+  "bamsus-sussy": "2000-01-01",
+  "shift-onthefloor": "2000-01-01",
+  "hello-there": "2000-01-01",
+  "kaspe-magus": "2000-01-01",
+  "voodoo-ggwp": "2000-01-01",
+  "shinstah-knz": "2000-01-01",
+  "moist-bread": "2000-01-01",
+  "dunder-daffodil": "2000-01-01",
+  "overkilling-regardless": "2000-01-01",
+  "holy-services": "2000-01-01",
+  "simme-wille": "2000-01-01",
+  "kneza-croman": "2000-01-01",
+  "vilsen-iskogen": "2000-01-01",
+  "love-healing": "2000-01-01",
+  "benjiyag-forever": "2000-01-01",
+  "eggbert-scrambollo": "2000-01-01"
+ }
+}
