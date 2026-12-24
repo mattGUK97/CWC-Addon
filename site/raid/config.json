@@ -6,10 +6,9 @@
   "min_level": 60,
   "leave_out": [],
   "fixed": {
-    "moist-bread": {
-      "spec": "Protection",
-      "role": "tank"
-    }
+    "hello-there": { "spec": "Survival" },
+    "moist-bread": { "spec": "Protection" },
+    "benjiyag-forever": { "spec": "Subtlety" }
   },
   "wanted": [
     { "class": "Druid", "spec": "Feral", "role": "tank", "added": "2026-12-24" },
@@ -22,6 +21,6 @@
   "progress": [
     { "raid": "The Barrow Deeps", "size": 10, "bosses": 8, "killed": ["Chillhowl"] },
     { "raid": "Hyjal Summit", "size": 20, "bosses": 13, "killed": [] },
-    { "raid": "Onyxia's Lair", "size": 40, "bosses": 1, "killed": [], "note": "Waiting until we have the numbers for 40." }
+    { "raid": "Onyxia's Lair", "size": 40, "bosses": 1, "killed": [], "note": "Waiting until we have the numbers." }
   ]
 }
