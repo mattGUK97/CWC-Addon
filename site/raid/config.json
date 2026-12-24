@@ -7,6 +7,7 @@
   "leave_out": [],
   "fixed": {
     "hello-there": { "spec": "Survival" },
+    "coaxo-korttids": { "spec": "Holy" },
     "moist-bread": { "spec": "Protection" },
     "benjiyag-forever": { "spec": "Subtlety" }
   },
