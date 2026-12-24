@@ -4,6 +4,7 @@
   "raider_rank": 2,
   "leader_ranks": [0, 1],
   "min_level": 60,
+  "raid_leaders": ["hello-there"],
   "leave_out": [],
   "fixed": {
     "hello-there": { "spec": "Survival" },

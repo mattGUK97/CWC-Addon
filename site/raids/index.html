@@ -290,12 +290,31 @@
   .raid-role h3 { font-size: 20px; color: var(--rc); display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
   .raid-role h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
   .raid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-  .raider { display: flex; align-items: center; gap: 13px; padding: 11px 14px; border: 1px solid var(--line-soft); border-left: 3px solid var(--c); border-radius: 6px; background: linear-gradient(90deg, var(--panel-hi), var(--panel)); transition: transform 0.2s, border-color 0.2s; }
+  .raider { display: flex; align-items: center; gap: 11px; padding: 11px 10px 11px 12px; border: 1px solid var(--line-soft); border-left: 3px solid var(--c); border-radius: 6px; background: linear-gradient(90deg, var(--panel-hi), var(--panel)); transition: transform 0.2s, border-color 0.2s; }
   .raider:hover { transform: translateY(-2px); border-color: var(--c); }
   .raider img, .want img { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--c); background: #000; flex: none; }
   .raider b, .want b { display: block; line-height: 1.25; color: var(--c); overflow-wrap: anywhere; }
   .raider span, .want span { display: block; font-size: 14px; line-height: 1.35; color: var(--muted); }
   .wanted + .raid-late { margin-top: 0; }
+  .raider { position: relative; }
+  .raider b { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
+  .raider a { color: inherit; text-decoration: none; }
+  .raider a::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
+  .raider:hover a { text-decoration: underline; text-underline-offset: 3px; }
+  .raider a:focus-visible { outline: none; }
+  .raider a:focus-visible::after { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+  .raider .badge { position: relative; z-index: 2; display: inline-flex; padding: 1px; font-style: normal; color: var(--bc); cursor: help; border-radius: 4px; }
+  .raider .badge svg { width: 16px; height: 16px; display: block; filter: drop-shadow(0 0 5px var(--bc)); }
+  .raider .badge::after {
+    content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%);
+    padding: 5px 11px; border: 1px solid var(--gold); border-radius: 5px; background: #0d0b0a; color: var(--cream);
+    font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6); opacity: 0; visibility: hidden; transition: opacity 0.12s;
+  }
+  .raider .badge:hover::after, .raider .badge:focus::after { opacity: 1; visibility: visible; }
+  @media (max-width: 600px) { .raider .badge::after { left: auto; right: -8px; transform: none; } }
+  .raider .badge:focus { outline: 1px solid var(--bc); }
+  .raider:hover, .raider:focus-within { z-index: 3; }
   .raider .extra { font-size: 13px; opacity: 0.8; }
   .wanted { padding: 32px 28px 30px; text-align: center; }
   .wanted h3 { font-size: 26px; color: var(--gold-hi); }
@@ -465,6 +484,18 @@
     var COLOURS = { Warrior: "#c69b6d", Paladin: "#f48cba", Hunter: "#aad372", Rogue: "#fff468", Priest: "#ffffff", Shaman: "#2f8cf0", Mage: "#3fc7eb", Warlock: "#8788ee", Druid: "#ff7c0a" };
     var ROLES = [["tank", "Tanks", "#8cc6f0"], ["healer", "Healers", "#8fd88f"], ["dps", "DPS", "#ff9a5a"], ["unknown", "Spec to be confirmed", "#b0a89f"]];
     var ROLE_NAME = { tank: "Tank", healer: "Healer", dps: "DPS" };
+    var ARMORY = "https://worldofwarcraft.blizzard.com/en-gb/forever/eu/armory/character/";
+    // Icons beside a name: colour, then the drawing. Hovering, or tapping on a phone, shows the title.
+    var BADGES = {
+      "Guild Master": ["#ffd35c", '<path fill="currentColor" d="M2 7.5l5 4L12 4l5 7.500 5-4-2 10.500H4z"/><path fill="currentColor" d="M4 19.500h16V22H4z"/>'],
+      "Raid Leader": ["#ff9a5a", '<path fill="currentColor" d="M4 2h2.400v20H4z"/><path fill="currentColor" d="M7.500 3H21l-4 5 4 5H7.500z"/>'],
+      "Officer": ["#8cc6f0", '<path fill="currentColor" fill-rule="evenodd" d="M12 1.500l9 3v7c0 5.500-3.700 9.300-9 11-5.300-1.700-9-5.500-9-11v-7zM12 6.500l-1.500 3.300-3.600.4 2.700 2.400-.8 3.500L12 14.300l3.200 1.800-.8-3.500 2.700-2.400-3.600-.4z"/>']
+    };
+    function badge(title) {
+      var b = el("i", "badge"); b.style.setProperty("--bc", BADGES[title][0]);
+      b.setAttribute("data-tip", title); b.setAttribute("role", "img"); b.setAttribute("aria-label", title); b.tabIndex = 0;
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + BADGES[title][1] + "</svg>"; return b;
+    }
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
     function tile(cls, wowClass, spec, title, sub) {
       var t = el("div", cls), img = el("img"), box = el("div");
@@ -487,7 +518,11 @@
         g.style.setProperty("--rc", r[2]); g.appendChild(el("h3", "", r[1]));
         list.forEach(function (m) {
           var sub = (m.specs[0] ? m.specs[0] + " " : "") + m.class;
-          var t = tile("raider", m.class, m.specs[0], m.name, sub), extra = [];
+          var t = tile("raider", m.class, m.specs[0], "", sub), extra = [];
+          var name = t.querySelector("b"), link = el("a", "", m.name);
+          link.href = ARMORY + encodeURIComponent(m.slug); link.target = "_blank"; link.rel = "noopener";
+          name.appendChild(link);
+          (m.titles || []).forEach(function (x) { if (BADGES[x]) name.appendChild(badge(x)); });
           if (m.specs[1]) extra.push("Also " + m.specs[1]);
           if (extra.length) t.lastChild.appendChild(el("span", "extra", extra.join(" · ")));
           grid.appendChild(t);

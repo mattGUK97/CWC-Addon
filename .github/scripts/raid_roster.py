@@ -3,6 +3,7 @@
 OUT is also read first: it holds the last good roster, used for first-seen dates and for anyone
 Blizzard has no profile for. On any problem the script stops without writing, so the last good
 roster stays up. site/raid/config.json settings:
+  raid_leaders  character slugs that get the Raid Leader icon (Guild Master and Officer come from the rank)
   leave_out  character slugs that never show, such as "first-surname" for an officer's alt
   fixed      {"first-surname": {"spec": "Feral", "role": "tank"}} overrides what Blizzard says
   progress   bosses killed by the guild, typed in by hand: Blizzard doesn't list raid kills for Forever
@@ -53,7 +54,8 @@ def build(raw, cfg, prev, today):
         fix = cfg["fixed"].get(m["slug"], {})
         if fix.get("spec"): specs = [fix["spec"]] + [s for s in specs if s != fix["spec"]]
         seen.setdefault(m["slug"], today if prev else START)
-        team.append({"slug": m["slug"], "name": m["name"], "class": m["class"], "level": m["level"], "specs": specs,
+        titles = {0: ["Guild Master"], 1: ["Officer"]}.get(m["rank"], []) + (["Raid Leader"] if m["slug"] in cfg["raid_leaders"] else [])
+        team.append({"slug": m["slug"], "name": m["name"], "class": m["class"], "level": m["level"], "specs": specs, "titles": titles,
                      "role": fix.get("role") or role_of(m["class"], specs[0] if specs else None)})
     if len(team) < 1: raise SystemExit("No raiders found; keeping the last roster.")
     if len(old) >= 6 and not len(old) / 2 <= len(team) <= len(old) * 2:
