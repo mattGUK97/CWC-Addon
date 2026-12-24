@@ -5,6 +5,7 @@ Blizzard has no profile for. On any problem the script stops without writing, so
 roster stays up. site/raid/config.json settings:
   leave_out  character slugs that never show, such as "first-surname" for an officer's alt
   fixed      {"first-surname": {"spec": "Feral", "role": "tank"}} overrides what Blizzard says
+  progress   bosses killed by the guild, typed in by hand: Blizzard doesn't list raid kills for Forever
   wanted     closes by itself when someone matching joins the team after the "added" date
 """
 import base64, datetime, json, os, sys, time, urllib.error, urllib.parse, urllib.request
@@ -40,8 +41,7 @@ def specs_of(data):
 
 def on_team(m, cfg):
     if m["slug"] in cfg["leave_out"]: return False
-    if m["rank"] == cfg["raider_rank"]: return True
-    return m["rank"] in cfg["leader_ranks"] and m["level"] >= cfg["leader_min_level"]
+    return m["level"] >= cfg["min_level"] and (m["rank"] == cfg["raider_rank"] or m["rank"] in cfg["leader_ranks"])
 
 
 def build(raw, cfg, prev, today):
@@ -63,7 +63,7 @@ def build(raw, cfg, prev, today):
         return any(m["class"] == w["class"] and seen[m["slug"]] > w["added"] and m["role"] == w["role"]
                    and (not w.get("spec") or m["specs"][:1] == [w["spec"]]) for m in team)
     wanted = [{k: w[k] for k in ("class", "spec", "role") if k in w} for w in cfg["wanted"] if not filled(w)]
-    return {"team": team, "wanted": wanted, "seen": seen}
+    return {"team": team, "wanted": wanted, "progress": cfg["progress"], "seen": seen}
 
 
 class Api:
