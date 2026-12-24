@@ -1,0 +1,46 @@
+name: Raid roster
+
+# Refreshes the website's raid team from Blizzard. The result goes to the raid-data branch, so main only
+# changes when a person changes it. If a refresh fails, the last good roster stays up.
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  push:
+    branches: ["main"]
+    paths: ["site/raid/config.json", ".github/scripts/raid_roster.py", ".github/workflows/raid-roster.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: raid-roster
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Get the last roster
+        run: |
+          if git ls-remote --exit-code origin raid-data > /dev/null; then
+            git fetch -q --depth 1 origin raid-data
+            git worktree add -q ../data FETCH_HEAD
+          else
+            git worktree add -q --detach ../data
+            git -C ../data checkout -q --orphan raid-data
+            git -C ../data rm -rqf .
+          fi
+      - name: Read the guild from Blizzard
+        run: python3 .github/scripts/raid_roster.py site/raid/config.json ../data/roster.json
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+      - name: Save it if anything changed
+        run: |
+          cd ../data
+          git add roster.json
+          git diff --cached --quiet && { echo "No changes."; exit 0; }
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Raid roster update"
+          git push -q origin HEAD:raid-data

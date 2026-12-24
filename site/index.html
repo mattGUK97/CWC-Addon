@@ -278,6 +278,28 @@
   .addon p { color: var(--muted); margin: 0; }
   .addon .strip { grid-column: 1 / -1; margin: 26px -32px 0; }
   @media (max-width: 760px) { .addon { grid-template-columns: 1fr; text-align: center; justify-items: center; } }
+
+  /* Raid team, filled in from the roster file */
+  .raid-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-bottom: 34px; }
+  .raid-stats div { min-width: 118px; padding: 14px 18px 12px; text-align: center; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(180deg, var(--panel-hi), var(--panel)); }
+  .raid-stats b { display: block; font-family: "Cinzel", serif; font-size: 32px; line-height: 1.15; color: var(--rc, var(--gold-hi)); }
+  .raid-stats span { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .raid-role { margin-top: 28px; }
+  .raid-role h3 { font-size: 20px; color: var(--rc); display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .raid-role h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+  .raid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .raider { display: flex; align-items: center; gap: 13px; padding: 11px 14px; border: 1px solid var(--line-soft); border-left: 3px solid var(--c); border-radius: 6px; background: linear-gradient(90deg, var(--panel-hi), var(--panel)); transition: transform 0.2s, border-color 0.2s; }
+  .raider:hover { transform: translateY(-2px); border-color: var(--c); }
+  .raider img, .want img { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--c); background: #000; flex: none; }
+  .raider b, .want b { display: block; line-height: 1.25; color: var(--c); overflow-wrap: anywhere; }
+  .raider span, .want span { display: block; font-size: 14px; line-height: 1.35; color: var(--muted); }
+  .raider .extra { font-size: 13px; opacity: 0.8; }
+  .wanted { margin-top: 44px; padding: 32px 28px 30px; text-align: center; }
+  .wanted h3 { font-size: 26px; color: var(--gold-hi); }
+  .wanted p { margin: 8px auto 24px; max-width: 620px; }
+  .want-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 26px; }
+  .want { display: flex; align-items: center; gap: 12px; width: 250px; padding: 11px 14px; text-align: left; border: 1px solid var(--c); border-radius: 6px; background: rgba(0, 0, 0, 0.35); }
+  @media (max-width: 600px) { .want { width: 100%; } .raid-stats { display: grid; grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -357,6 +379,24 @@
       <div class="night glass" data-day="0"><span class="flag">Next raid</span><div class="cal">SUN</div><div class="day">Sunday</div><div class="time">8pm server time</div><div class="note">Casual raid night</div></div>
     </div>
     <p class="center-note">Raid sign-ups, roles and announcements are all on <a href="/discord">our Discord</a>.</p>
+  </div>
+</section>
+
+<section id="raid-team" hidden>
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Raid team</span>
+      <h2>Meet the raiders</h2>
+      <div class="ornament"><span></span></div>
+    </div>
+    <div class="raid-stats"></div>
+    <div class="raid-roles"></div>
+    <div class="wanted glass">
+      <h3>Who we're looking for</h3>
+      <p>These would help us out most right now, but every class is welcome. Come and have a chat.</p>
+      <div class="want-list"></div>
+      <a class="btn primary" href="/discord">Raid with us</a>
+    </div>
   </div>
 </section>
 
@@ -448,6 +488,49 @@
       if (gap < bestGap) { bestGap = gap; best = nights[i]; }
     }
     if (best) best.classList.add("next");
+  })();
+</script>
+<script>
+  // Raid team. The roster file is refreshed from Blizzard by the "Raid roster" GitHub Action.
+  // The section stays hidden if the file can't be loaded.
+  (function () {
+    var RAW = "https://raw.githubusercontent.com/mattGUK97/CWC-Addon/";
+    var COLOURS = { Warrior: "#c69b6d", Paladin: "#f48cba", Hunter: "#aad372", Rogue: "#fff468", Priest: "#ffffff", Shaman: "#2f8cf0", Mage: "#3fc7eb", Warlock: "#8788ee", Druid: "#ff7c0a" };
+    var ROLES = [["tank", "Tanks", "#8cc6f0"], ["healer", "Healers", "#8fd88f"], ["dps", "DPS", "#ff9a5a"], ["unknown", "Spec to be confirmed", "#b0a89f"]];
+    var ROLE_NAME = { tank: "Tank", healer: "Healer", dps: "DPS" };
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+    function tile(cls, wowClass, title, sub) {
+      var t = el("div", cls), img = el("img"), box = el("div");
+      t.style.setProperty("--c", COLOURS[wowClass] || "#d8a66b");
+      img.src = RAW + "main/site/CWC-Addon/img/class/" + wowClass.toLowerCase() + ".png"; img.alt = "";
+      box.appendChild(el("b", "", title)); box.appendChild(el("span", "", sub));
+      t.appendChild(img); t.appendChild(box); return t;
+    }
+    fetch(RAW + "raid-data/roster.json").then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (d) {
+      var sec = document.getElementById("raid-team"), stats = sec.querySelector(".raid-stats"), roles = sec.querySelector(".raid-roles");
+      function stat(n, label, colour) { var s = el("div"); if (colour) s.style.setProperty("--rc", colour); s.appendChild(el("b", "", String(n))); s.appendChild(el("span", "", label)); stats.appendChild(s); }
+      stat(d.team.length, "Raiders");
+      ROLES.forEach(function (r) {
+        var list = d.team.filter(function (m) { return m.role === r[0]; });
+        if (r[0] !== "unknown") stat(list.length, r[1], r[2]);
+        if (!list.length) return;
+        var g = el("div", "raid-role"), grid = el("div", "raid-list");
+        g.style.setProperty("--rc", r[2]); g.appendChild(el("h3", "", r[1]));
+        list.forEach(function (m) {
+          var sub = (m.specs[0] ? m.specs[0] + " " : "") + m.class;
+          var t = tile("raider", m.class, m.name, sub), extra = [];
+          if (m.specs[1]) extra.push("Also " + m.specs[1]);
+          if (m.level < 60) extra.push("Level " + m.level);
+          if (extra.length) t.lastChild.appendChild(el("span", "extra", extra.join(" · ")));
+          grid.appendChild(t);
+        });
+        g.appendChild(grid); roles.appendChild(g);
+      });
+      var wants = sec.querySelector(".want-list");
+      d.wanted.forEach(function (w) { wants.appendChild(tile("want", w.class, (w.spec ? w.spec + " " : "") + w.class, ROLE_NAME[w.role] || "")); });
+      if (!d.wanted.length) sec.querySelector(".wanted").hidden = true;
+      sec.hidden = false;
+    }).catch(function () {});
   })();
 </script>
 </body>

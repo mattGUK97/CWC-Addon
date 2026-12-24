@@ -1,0 +1,17 @@
+{
+  "region": "eu",
+  "guild": "coping-with-caffeine",
+  "raider_rank": 2,
+  "leader_ranks": [0, 1],
+  "leader_min_level": 60,
+  "leave_out": [],
+  "fixed": {},
+  "wanted": [
+    { "class": "Druid", "spec": "Feral", "role": "tank", "added": "2026-12-24" },
+    { "class": "Druid", "spec": "Balance", "role": "dps", "added": "2026-12-24" },
+    { "class": "Warrior", "spec": "Fury", "role": "dps", "added": "2026-12-24" },
+    { "class": "Shaman", "spec": "Elemental", "role": "dps", "added": "2026-12-24" },
+    { "class": "Warlock", "role": "dps", "added": "2026-12-24" },
+    { "class": "Paladin", "spec": "Retribution", "role": "dps", "added": "2026-12-24" }
+  ]
+}
