@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Coping with Caffeine (CWC)
-## Notes: Guild roster and shared lists for Coping with Caffeine.
+## Notes: The Coping with Caffeine guild addon: roster, Armory, recipes, raids, guild links and Kill on Sight alerts.
 ## Author: Coping with Caffeine
-## Version: 0.10.1
+## Version: 0.11.0
 ## SavedVariables: CWC_Account, CWC_Characters
 ## X-Curse-Project-ID: 1875673
 ## X-Website: https://copingwithcaffeine.com/CWC-Addon

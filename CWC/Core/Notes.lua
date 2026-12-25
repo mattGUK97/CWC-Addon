@@ -5,6 +5,29 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.11.0",
+    intro = "The guild now has its own page on your character window.",
+    sections = {
+      {
+        title = "New: the guild page",
+        items = {
+          { text = "Open your character window (C) and click the CWC icon under Statistics.", sub = {
+            "Guild Links has our Discord, website, raid team, raid FAQ, soft reserves and Warcraft Logs. Click one, press Ctrl+C, then paste it into your browser.",
+            "Who to Ask shows the Guild Master and Officers and whether they're online. If they're on an alt, it says which one to whisper.",
+            "Raiding covers raid nights, sign-ups, loot and what to bring.",
+          } },
+          "Don't want it? Turn off Guild page on the character window in Settings.",
+        },
+      },
+      {
+        title = "Fixes",
+        items = {
+          "The arrows on CWC's scroll bars now line up with the bar.",
+        },
+      },
+    },
+  },
+  {
     version = "0.10.1",
     intro = "The Armory is now strictly guild only.",
     sections = {
