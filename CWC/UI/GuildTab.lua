@@ -207,7 +207,7 @@ local function staffRow(i)
   local f = ui.staff[i]
   if f then return f end
   f = rowFrame("Frame", area.child)
-  f:SetHeight(36)
+  f:SetHeight(33)
   f.dot = f:CreateTexture(nil, "ARTWORK")
   f.dot:SetSize(7, 7)
   f.dot:SetPoint("LEFT", 9, 0)
@@ -225,13 +225,41 @@ local function staffRow(i)
 end
 
 -- The Guild Master and Officers, straight from the guild roster: Guild Master first, then whoever's online.
+-- The guild bank is left out, and so are characters tagged as alts in CWC. When someone is online on an
+-- alt, their main shows as online and says which character to whisper.
 local function staffList()
-  local list = {}
+  local mainOf, isAlt = {}, {}
+  for _, rec in ipairs(CWC.AllRecords()) do
+    local name = rec.name and string.lower(CWC.NormalizeName(rec.name) or "")
+    if name and rec.isMain == false then
+      isAlt[name] = true
+      mainOf[name] = rec.mainOf and string.lower(CWC.NormalizeName(rec.mainOf) or "") or nil
+    end
+  end
+
+  local found, listed, altOnline = {}, {}, {}
   for i = 1, (GetNumGuildMembers and GetNumGuildMembers() or 0) do
     local full, _, rankIndex, _, _, _, _, _, online, _, classFile = GetGuildRosterInfo(i)
-    local name = rankIndex and rankIndex <= 1 and CWC.NormalizeName(full)
+    local name = CWC.NormalizeName(full)
     if name then
-      table.insert(list, { name = name, rank = rankIndex, online = online and true or false, classFile = classFile })
+      local key = string.lower(name)
+      if online and mainOf[key] then altOnline[mainOf[key]] = name end
+      if rankIndex and rankIndex <= 1 and not key:gsub("%s", ""):find("guildbank", 1, true) then
+        table.insert(found, { name = name, key = key, rank = rankIndex, online = online and true or false, classFile = classFile })
+        listed[key] = true
+      end
+    end
+  end
+
+  local list = {}
+  for _, m in ipairs(found) do
+    local main = mainOf[m.key]
+    -- An alt stays only if its main isn't an Officer, as that Officer would otherwise be missing.
+    if m.rank == 0 or not isAlt[m.key] or (main and not listed[main]) then
+      if not m.online and altOnline[m.key] then
+        m.online, m.alt = true, altOnline[m.key]
+      end
+      table.insert(list, m)
     end
   end
   table.sort(list, function(a, b)
@@ -286,7 +314,7 @@ local function layout()
   for _, r in ipairs(ui.staff) do
     if r.used then
       place(r, rx, y, rw)
-      y = y + r:GetHeight() + 4
+      y = y + r:GetHeight() + 3
     else
       r:Hide()
     end
@@ -298,14 +326,14 @@ local function layout()
     ui.noStaff:Hide()
   end
 
-  y = y + 6
+  y = y + 4
   place(ui.raidHead, rx, y, rw)
-  y = y + 36
+  y = y + 34
   for _, r in ipairs(ui.facts) do
     place(r, rx, y, rw)
     r.value:SetWidth(math.max(60, rw - 62 - 8))
-    r:SetHeight(math.max(24, math.ceil(r.value:GetStringHeight() or 0) + 12))
-    y = y + r:GetHeight() + 4
+    r:SetHeight(math.max(22, math.ceil(r.value:GetStringHeight() or 0) + 11))
+    y = y + r:GetHeight() + 3
   end
 
   area.child:SetHeight(math.max(leftH, y))
@@ -320,7 +348,7 @@ local function refreshStaff()
     r.used = true
     r.name:SetText(m.name)
     r.name:SetTextColor(T.ClassColour(m.classFile))
-    r.rank:SetText(m.rank == 0 and "Guild Master, Raid Leader" or "Officer")
+    r.rank:SetText(m.alt and ("On " .. m.alt) or m.rank == 0 and "Guild Master, Raid Leader" or "Officer")
     local c = m.online and { 0.31, 0.82, 0.35 } or { 0.7, 0.675, 0.635 }
     r.status:SetText(m.online and "Online" or "Offline")
     r.status:SetTextColor(c[1], c[2], c[3])
@@ -409,10 +437,10 @@ local function buildPage()
   for i, fact in ipairs(RAIDING) do
     local f = rowFrame("Frame", child)
     f.key = text(f, "GameFontNormalSmall")
-    f.key:SetPoint("TOPLEFT", 9, -6)
+    f.key:SetPoint("TOPLEFT", 9, -5)
     f.key:SetText(fact[1])
     f.value = text(f, "GameFontHighlightSmall")
-    f.value:SetPoint("TOPLEFT", 62, -6)
+    f.value:SetPoint("TOPLEFT", 62, -5)
     f.value:SetWordWrap(true)
     f.value:SetText(fact[2])
     ui.facts[i] = f
