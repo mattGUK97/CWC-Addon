@@ -656,7 +656,7 @@ local function settingsCheck(parent, y, label, key, extra)
   return cb
 end
 
-local ROW1_H = 256
+local ROW1_H = 286
 
 local function buildSettings(outer)
   -- The whole page scrolls, so a short window never pushes cards off the bottom.
@@ -681,8 +681,11 @@ local function buildSettings(outer)
   settingsUI.blacklistAlerts = settingsCheck(general, -164, "Blacklist alerts (sound and pop-up)", "blacklistAlerts")
   local testBlacklist = T.Button(general, "Test", 56, function() CWC.TestBlacklistAlert() end)
   testBlacklist:SetPoint("TOPRIGHT", general, "TOPRIGHT", -48, -162)
+  settingsUI.guildTab = settingsCheck(general, -194, "Guild page on the character window", "showGuildTab", function()
+    CWC.RefreshGuildTab()
+  end)
   local openLabel = T.Text(general, "body", 13, T.c.muted)
-  openLabel:SetPoint("TOPLEFT", 16, -198)
+  openLabel:SetPoint("TOPLEFT", 16, -228)
   openLabel:SetText("Window opens on")
   settingsUI.openOn = T.Button(general, "", 260, function()
     local s = CWC_Account.settings
@@ -694,7 +697,7 @@ local function buildSettings(outer)
     s.defaultTab = OPEN_ORDER[idx]
     CWC.RefreshSettings()
   end)
-  settingsUI.openOn:SetPoint("TOPLEFT", 16, -218)
+  settingsUI.openOn:SetPoint("TOPLEFT", 16, -248)
   settingsUI.general = general
 
   local sharing = T.Card(page)
@@ -815,6 +818,7 @@ function CWC.RefreshSettings()
   settingsUI.kosAlerts:SetChecked(s.kosAlerts ~= false)
   settingsUI.blacklistAlerts:SetChecked(s.blacklistAlerts ~= false)
   settingsUI.kosMuteTowns:SetChecked(s.kosMuteTowns == true)
+  settingsUI.guildTab:SetChecked(s.showGuildTab ~= false)
   settingsUI.shareProfessions:SetChecked(s.shareProfessions)
   settingsUI.shareOnline:SetChecked(s.shareOnline)
   settingsUI.note:SetText(s.note or "")

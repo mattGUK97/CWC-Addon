@@ -79,6 +79,7 @@ local function setState(new)
     told = nil
   end
   if CWC.RefreshSidebar then pcall(CWC.RefreshSidebar) end
+  if CWC.RefreshGuildTab then pcall(CWC.RefreshGuildTab) end
   -- Joined mid-session: do everything a member's login does (see CWC.OnJoinedGuild in Core\Main.lua).
   if old == "outsider" and state == "member" and CWC.OnJoinedGuild then
     C_Timer.After(2, function() pcall(CWC.OnJoinedGuild) end)
