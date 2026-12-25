@@ -47,8 +47,8 @@
    "class": "Hunter",
    "level": 60,
    "specs": [
-    "Beast Mastery",
-    "Marksmanship"
+    "Marksmanship",
+    "Beast Mastery"
    ],
    "titles": [],
    "role": "dps"
@@ -71,8 +71,8 @@
    "class": "Mage",
    "level": 60,
    "specs": [
-    "Arcane",
-    "Frost"
+    "Frost",
+    "Arcane"
    ],
    "titles": [],
    "role": "dps"
