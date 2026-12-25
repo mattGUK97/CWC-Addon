@@ -10,6 +10,7 @@ local T = CWC.Theme
 -- with SetAlpha until ours closes. If a patch moves things around, the icon simply doesn't appear.
 
 local MEDIA = "Interface\\AddOns\\CWC\\media\\links\\"
+local CIRCLE = "Interface\\AddOns\\CWC\\media\\art\\circle.tga"
 
 local LINKS = {
   { name = "Discord", about = "Sign-ups, voice, loot info and a chat", url = "https://copingwithcaffeine.com/discord", icon = "discord" },
@@ -210,8 +211,7 @@ local function staffRow(i)
   f.dot = f:CreateTexture(nil, "ARTWORK")
   f.dot:SetSize(7, 7)
   f.dot:SetPoint("LEFT", 9, 0)
-  f.dot:SetTexture("Interface\\Buttons\\WHITE8X8")
-  if f.dot.SetMask then pcall(f.dot.SetMask, f.dot, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+  f.dot:SetTexture(CIRCLE)
   f.status = text(f, "GameFontHighlightSmall")
   f.status:SetPoint("RIGHT", -9, 0)
   f.name = text(f, "GameFontHighlight")
@@ -347,13 +347,11 @@ local function buildPage()
     art:SetAtlas("UI-Character-Info-General-BG")
     art:SetAllPoints(base)
   end
-  local mask = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
   local disc = under:CreateTexture(nil, "ARTWORK")
-  disc:SetTexture("Interface\\Buttons\\WHITE8X8")
+  disc:SetTexture(CIRCLE)
   disc:SetVertexColor(0.094, 0.067, 0.047, 1)
-  disc:SetSize(60, 60)
-  disc:SetPoint("CENTER", cf, "TOPLEFT", 26, -23)
-  if disc.SetMask then pcall(disc.SetMask, disc, mask) end
+  disc:SetSize(57, 57)
+  disc:SetPoint("CENTER", cf, "TOPLEFT", 25.5, -22)
   local face = under:CreateTexture(nil, "ARTWORK", nil, 1)
   face:SetTexture(CWC.logoPath)
   face:SetSize(44, 44)
