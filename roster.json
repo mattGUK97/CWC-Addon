@@ -35,8 +35,8 @@
    "class": "Hunter",
    "level": 60,
    "specs": [
-    "Marksmanship",
-    "Beast Mastery"
+    "Beast Mastery",
+    "Marksmanship"
    ],
    "titles": [],
    "role": "dps"
