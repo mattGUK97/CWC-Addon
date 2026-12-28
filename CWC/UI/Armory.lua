@@ -108,7 +108,11 @@ local function makeScene(parent)
   if not ok or not scene then return nil end
   local okT = pcall(scene.TransitionToModelSceneID, scene, DRESSING_SCENE,
     CAMERA_TRANSITION_TYPE_IMMEDIATE or 1, CAMERA_MODIFICATION_TYPE_DISCARD or 1, true)
-  local okA, actor = pcall(function() return scene:GetPlayerActor() end)
+  -- The dressing room has a differently sized and placed spot for each race, and hands out the one for your
+  -- own. Everyone is drawn in the human one, so the framing is the same whoever is looking.
+  local okA, actor = pcall(function()
+    return scene:GetPlayerActor(nil, nil, "Human", 3) or scene:GetPlayerActor()
+  end)
   if not okT or not okA or not actor then
     scene:Hide()
     return nil
@@ -125,6 +129,16 @@ local function applyView()
     pcall(model.actor.SetYaw, model.actor, (model.baseYaw or 0) + view.facing)
     if model.fov then pcall(model.scene.SetCameraFieldOfView, model.scene, model.fov * view.zoom) end
   end
+end
+
+-- A body drawn far too big fills the view with its legs. Bring one like that back to a normal height.
+local MAX_HEIGHT, NORMAL_HEIGHT = 3.2, 2.1
+local function fitBody(actor)
+  pcall(function()
+    local _, _, bottom, _, _, top = actor:GetActiveBoundingBox()
+    local height = top and bottom and top - bottom or 0
+    if height > 0 and height * actor:GetScale() > MAX_HEIGHT then actor:SetScale(NORMAL_HEIGHT / height) end
+  end)
 end
 
 -- The unit to draw someone from, when the game can see them.
@@ -205,6 +219,7 @@ local function drawRebuilt(rec, g, run)
     if ready or waited > 6 then
       if dressed == 0 then pcall(actor.Undress, actor) end
       local pending = dress(actor, rec, g)
+      fitBody(actor)
       applyView()
       dressed = dressed + 1
       if dressed == 2 or not pending then scene:SetAlpha(1) end
@@ -316,7 +331,29 @@ end
 -- Gear slots
 ---------------------------------------------------------------------------------------------------
 
-local function buildSlot(parent, slot)
+-- For the right-hand column, where the game has no room to put your own item on the right and would swap the
+-- two round. The tooltips go to the left of the slot instead: their item first, then yours, like everywhere else.
+local function placeTooltips(row)
+  local tip, first, second = GameTooltip, ShoppingTooltip1, ShoppingTooltip2
+  if tip:GetOwner() ~= row or not tip:IsShown() then return end
+  local scale = tip:GetEffectiveScale()
+  local width = tip:GetWidth()
+  local after = tip
+  -- With two of yours to compare (rings and trinkets), the game puts the second next to theirs.
+  for _, mine in ipairs({ second or false, first or false }) do
+    if mine and mine:IsShown() then
+      mine:ClearAllPoints()
+      mine:SetPoint("TOPLEFT", after, "TOPRIGHT", 0, 0)
+      width = width + mine:GetWidth() * mine:GetEffectiveScale() / scale
+      after = mine
+    end
+  end
+  local rowLeft = row:GetLeft() * row:GetEffectiveScale() / scale
+  tip:ClearAllPoints()
+  tip:SetPoint("BOTTOMLEFT", row, "TOPLEFT", math.max(0, rowLeft - width) - rowLeft, 0)
+end
+
+local function buildSlot(parent, slot, right)
   local r = CreateFrame("Button", nil, parent)
   r.slot = slot
   r.bg = r:CreateTexture(nil, "BACKGROUND")
@@ -334,11 +371,15 @@ local function buildSlot(parent, slot)
   r:SetScript("OnEnter", function(self)
     self.bg:SetColorTexture(1, 1, 1, 0.08)
     if not self.link then return end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetOwner(self, right and "ANCHOR_NONE" or "ANCHOR_RIGHT")
+    if right then GameTooltip:SetPoint("BOTTOMRIGHT", self, "TOPLEFT", 0, 0) end
     pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
     GameTooltip:Show()
+    -- Your own item can appear a moment later, or when Shift is pressed, so this keeps up while you hover.
+    if right then self:SetScript("OnUpdate", function() pcall(placeTooltips, self) end) end
   end)
   r:SetScript("OnLeave", function(self)
+    self:SetScript("OnUpdate", nil)
     self.bg:SetColorTexture(1, 1, 1, 0.03)
     GameTooltip:Hide()
   end)
@@ -947,7 +988,7 @@ function CWC.BuildArmoryPage(page)
   ui.gear:SetPoint("TOPLEFT", 16, -114)
   ui.gear:SetPoint("BOTTOMRIGHT", -16, 8)
   for _, slot in ipairs(LEFT_SLOTS) do table.insert(ui.slots, buildSlot(ui.gear, slot)) end
-  for _, slot in ipairs(RIGHT_SLOTS) do table.insert(ui.slots, buildSlot(ui.gear, slot)) end
+  for _, slot in ipairs(RIGHT_SLOTS) do table.insert(ui.slots, buildSlot(ui.gear, slot, true)) end
   buildStage(ui.gear)
 
   ui.talents = CreateFrame("Frame", nil, p)

@@ -5,6 +5,19 @@ local ADDON, CWC = ...
 
 CWC.RELEASE_NOTES = {
   {
+    version = "0.11.1",
+    intro = "Two fixes for the Armory.",
+    sections = {
+      {
+        title = "Fixes",
+        items = {
+          "Hovering an item on the right of the Armory now shows their item first and yours second, the same as on the left.",
+          "The 3D gear preview should no longer be stuck zoomed in on some characters.",
+        },
+      },
+    },
+  },
+  {
     version = "0.11.0",
     intro = "The guild now has its own page on your character window.",
     sections = {
