@@ -141,11 +141,11 @@
    "class": "Priest",
    "level": 60,
    "specs": [
-    "Shadow",
-    "Discipline"
+    "Discipline",
+    "Shadow"
    ],
    "titles": [],
-   "role": "dps"
+   "role": "healer"
   },
   {
    "slug": "benjiyag-forever",
