@@ -47,8 +47,8 @@
    "class": "Hunter",
    "level": 60,
    "specs": [
-    "Beast Mastery",
-    "Marksmanship"
+    "Marksmanship",
+    "Beast Mastery"
    ],
    "titles": [],
    "role": "dps"
@@ -141,7 +141,7 @@
    "class": "Priest",
    "level": 60,
    "specs": [
-    "Discipline",
+    "Holy",
     "Shadow"
    ],
    "titles": [],
@@ -188,8 +188,8 @@
    "class": "Warlock",
    "level": 60,
    "specs": [
-    "Affliction",
-    "Demonology"
+    "Demonology",
+    "Affliction"
    ],
    "titles": [],
    "role": "dps"
@@ -244,7 +244,11 @@
    "size": 10,
    "bosses": 8,
    "killed": [
-    "Chillhowl"
+    "Chillhowl",
+    "Elder Tangleclaw",
+    "Khalith the Dreadspinner",
+    "Well of Sorrow",
+    "Amethrax"
    ]
   },
   {
