@@ -21,7 +21,7 @@
     { "class": "Paladin", "spec": "Retribution", "role": "dps", "added": "2026-12-24" }
   ],
   "progress": [
-    { "raid": "The Barrow Deeps", "size": 10, "bosses": 8, "killed": ["Chillhowl"] },
+    { "raid": "The Barrow Deeps", "size": 10, "bosses": 8, "killed": ["Chillhowl", "Elder Tangleclaw", "Khalith the Dreadspinner", "Well of Sorrow", "Amethrax"] },
     { "raid": "Hyjal Summit", "size": 20, "bosses": 13, "killed": [] },
     { "raid": "Onyxia's Lair", "size": 40, "bosses": 1, "killed": [], "note": "Waiting until we have the numbers." }
   ]
