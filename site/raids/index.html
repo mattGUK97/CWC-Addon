@@ -505,6 +505,8 @@
       box.appendChild(el("b", "", title)); box.appendChild(el("span", "", sub));
       t.appendChild(img); t.appendChild(box); return t;
     }
+    var moved = false; // don't pull someone back if they've already started scrolling
+    ["wheel", "touchmove", "keydown"].forEach(function (e) { addEventListener(e, function () { moved = true; }, { once: true, passive: true }); });
     fetch(RAW + "raid-data/roster.json").then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (d) {
       var sec = document.getElementById("raid-team"), stats = sec.querySelector(".raid-stats"), roles = sec.querySelector(".raid-roles");
       roles.textContent = "";
@@ -541,6 +543,9 @@
         c.appendChild(el("p", "", p.killed.length ? "Killed: " + p.killed.join(", ") : p.note || "Not started yet."));
         prog.appendChild(c);
       });
+      // The roster pushes the page down after it opens, so go back to the section the link asked for.
+      var target = !moved && location.hash && document.getElementById(location.hash.slice(1));
+      if (target) target.scrollIntoView({ behavior: "instant" });
     }).catch(function () {
       document.querySelector(".raid-roles").innerHTML = '<p class="raid-late">The roster can\'t be loaded right now. Please try again shortly.</p>';
       document.getElementById("recruiting").hidden = document.getElementById("progress").hidden = true;

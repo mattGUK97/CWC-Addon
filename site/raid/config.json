@@ -10,6 +10,11 @@
     "hello-there": { "spec": "Survival" },
     "coaxo-korttids": { "spec": "Holy" },
     "moist-bread": { "spec": "Protection" },
+    "holy-services": { "spec": "Protection" },
+    "shinstah-knz": { "spec": "Shadow" },
+    "vilsen-iskogen": { "spec": "Marksmanship" },
+    "voodoo-ggwp": { "spec": "Marksmanship" },
+    "bamsus-sussy": { "spec": "Demonology" },
     "benjiyag-forever": { "spec": "Subtlety" }
   },
   "wanted": [
