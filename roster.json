@@ -83,11 +83,11 @@
    "class": "Paladin",
    "level": 60,
    "specs": [
-    "Retribution",
-    "Protection"
+    "Protection",
+    "Retribution"
    ],
    "titles": [],
-   "role": "dps"
+   "role": "tank"
   },
   {
    "slug": "kneza-croman",
@@ -141,11 +141,11 @@
    "class": "Priest",
    "level": 60,
    "specs": [
-    "Holy",
-    "Shadow"
+    "Shadow",
+    "Holy"
    ],
    "titles": [],
-   "role": "healer"
+   "role": "dps"
   },
   {
    "slug": "benjiyag-forever",
