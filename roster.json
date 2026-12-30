@@ -83,11 +83,11 @@
    "class": "Paladin",
    "level": 60,
    "specs": [
-    "Protection",
-    "Retribution"
+    "Retribution",
+    "Protection"
    ],
    "titles": [],
-   "role": "tank"
+   "role": "dps"
   },
   {
    "slug": "kneza-croman",
