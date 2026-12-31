@@ -332,7 +332,7 @@
   .prog .bar i { display: block; height: 100%; background: linear-gradient(90deg, #c9652a, #ffb27a); }
   .bosses { display: grid; grid-template-columns: repeat(4, 58px); justify-content: space-between; gap: 14px 6px; margin-top: 18px; }
   .boss { position: relative; width: 58px; height: 58px; border-radius: 50%; cursor: help; background: #14100d; border: 2px solid #4a3f36; }
-  .boss .face { width: 100%; height: 100%; border-radius: 50%; display: block; filter: grayscale(1) brightness(0.7); }
+  .boss .face { width: 100%; height: 100%; border-radius: 50%; display: block; filter: grayscale(1) brightness(0.95); }
   .boss .skull { padding: 13px; color: #6f6358; filter: none; }
   .boss.down { border-color: var(--gold); box-shadow: 0 0 12px rgba(216, 166, 107, 0.35); }
   .boss.down .face { filter: none; }
@@ -345,8 +345,13 @@
   }
   .boss:hover::after, .boss:focus::after { opacity: 1; visibility: visible; }
   .boss:focus { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
-  .boss:nth-child(4n+1)::after { left: -4px; transform: none; }
-  .boss:nth-child(4n)::after { left: auto; right: -4px; transform: none; }
+  .bosses.many { grid-template-columns: repeat(5, 48px); gap: 11px 4px; }
+  .many .boss { width: 48px; height: 48px; }
+  .many .boss .tick { width: 20px; height: 20px; }
+  .boss:nth-child(n)::after { left: 50%; right: auto; transform: translateX(-50%); }
+  .bosses:not(.many) .boss:nth-child(4n+1)::after, .many .boss:nth-child(5n+1)::after { left: -4px; transform: none; }
+  .bosses:not(.many) .boss:nth-child(4n)::after, .many .boss:nth-child(5n)::after { left: auto; right: -4px; transform: none; }
+  .prog p.after { margin-top: 16px; }
   .prog p { margin: 0; font-size: 15px; color: var(--cream); }
   .faq h3 { font-size: 21px; color: var(--gold-hi); margin: 22px 0 2px; }
   .faq h3:first-child { margin-top: 0; }
@@ -570,10 +575,11 @@
         c.appendChild(el("h3", "", p.raid)); c.appendChild(el("div", "size", p.size + " players"));
         c.appendChild(el("div", "count", p.killed.length + " of " + p.bosses + (p.bosses === 1 ? " boss" : " bosses") + " down")); c.appendChild(bar);
         if (p.names) {
-          var grid = el("div", "bosses");
+          var grid = el("div", p.names.length > 8 ? "bosses many" : "bosses");
           p.names.forEach(function (n) { grid.appendChild(boss(n, p.killed.indexOf(n) >= 0, (p.no_icon || []).indexOf(n) < 0)); });
           c.appendChild(grid);
-        } else c.appendChild(el("p", "", p.killed.length ? "Killed: " + p.killed.join(", ") : p.note || "Not started yet."));
+        }
+        if (!p.killed.length) c.appendChild(el("p", p.names ? "after" : "", p.note || "Not started yet."));
         prog.appendChild(c);
       });
       // The roster pushes the page down after it opens, so go back to the section the link asked for.

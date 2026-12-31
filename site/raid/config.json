@@ -28,7 +28,9 @@
   "progress": [
     { "raid": "The Barrow Deeps", "size": 10, "bosses": 8, "killed": ["Chillhowl", "Elder Tangleclaw", "Khalith the Dreadspinner", "Well of Sorrow", "Amethrax"],
       "names": ["Chillhowl", "Elder Tangleclaw", "Khalith the Dreadspinner", "Well of Sorrow", "Amethrax", "Del'lynar Songwood", "Ravus and Darlissa", "Sonya Darkhallow"] },
-    { "raid": "Hyjal Summit", "size": 20, "bosses": 13, "killed": [] },
-    { "raid": "Onyxia's Lair", "size": 40, "bosses": 1, "killed": [], "note": "Waiting until we have the numbers." }
+    { "raid": "Hyjal Summit", "size": 20, "bosses": 13, "killed": [],
+      "names": ["Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker", "Gharalis the Abyssal", "Kathris the Haunted",
+        "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound", "The Wild King"] },
+    { "raid": "Onyxia's Lair", "size": 40, "bosses": 1, "killed": [], "names": ["Onyxia"], "note": "Waiting until we have the numbers." }
   ]
 }
