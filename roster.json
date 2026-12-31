@@ -265,13 +265,31 @@
    "raid": "Hyjal Summit",
    "size": 20,
    "bosses": 13,
-   "killed": []
+   "killed": [],
+   "names": [
+    "Bandalar",
+    "Ancient of Decay",
+    "Time-Lost Battalion",
+    "Sylvestris Dusksong",
+    "Old Gloomlurker",
+    "Gharalis the Abyssal",
+    "Kathris the Haunted",
+    "Anara Chillwind",
+    "Elder Minderel",
+    "Tracker Stillwind",
+    "Council of Thorns",
+    "Nythus the Dreambound",
+    "The Wild King"
+   ]
   },
   {
    "raid": "Onyxia's Lair",
    "size": 40,
    "bosses": 1,
    "killed": [],
+   "names": [
+    "Onyxia"
+   ],
    "note": "Waiting until we have the numbers."
   }
  ],
