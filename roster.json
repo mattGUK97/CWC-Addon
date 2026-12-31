@@ -71,8 +71,8 @@
    "class": "Mage",
    "level": 60,
    "specs": [
-    "Arcane",
-    "Frost"
+    "Frost",
+    "Arcane"
    ],
    "titles": [],
    "role": "dps"
