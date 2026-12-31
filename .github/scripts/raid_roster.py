@@ -7,6 +7,8 @@ roster stays up. site/raid/config.json settings:
   leave_out  character slugs that never show, such as "first-surname" for an officer's alt
   fixed      {"first-surname": {"spec": "Feral", "role": "tank"}} overrides what Blizzard says
   progress   bosses killed by the guild, typed in by hand: Blizzard doesn't list raid kills for Forever
+             names lists every boss and draws them as portraits from site/CWC-Addon/img/boss;
+             anyone in no_icon gets a skull instead
   wanted     closes by itself when someone matching joins the team after the "added" date
 """
 import base64, datetime, json, os, sys, time, urllib.error, urllib.parse, urllib.request
