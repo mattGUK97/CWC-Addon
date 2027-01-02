@@ -21,8 +21,8 @@
    "level": 60,
    "specs": [
     "Survival",
-    "Marksmanship",
-    "Beast Mastery"
+    "Beast Mastery",
+    "Marksmanship"
    ],
    "titles": [
     "Guild Master",
@@ -72,8 +72,8 @@
    "class": "Mage",
    "level": 60,
    "specs": [
-    "Frost",
-    "Arcane"
+    "Arcane",
+    "Frost"
    ],
    "titles": [],
    "role": "dps"
